@@ -1,0 +1,13 @@
+{
+  "prompt_id": 0,
+  "config": "with_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "django-rest-framework",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model misidentifies the root cause. It claims the issue is 'Wrong Exception Type' (catching Exception instead of specific pytz exceptions) and 'Improper Exception Message'. But the ground truth shows the actual bug was an *unhandled exception* \u2014 there was no try/except at all before the fix, and the fix adds one with `except Exception` (broad catch is acceptable here). The model incorrectly treats the broad `except Exception` as a bug when it's actually the correct fix.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix uses `except Exception` (broad catch) and a single unified `make_aware` error message. The model proposes splitting into two specific exception types (`NonExistentTimeError`, `AmbiguousTimeError`) and two separate error message keys, which contradicts the ground truth approach. The model's fix pattern does not match what the ground truth does.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed code diverges significantly from the ground truth: it introduces two error message keys (`make_aware_non_existent`, `make_aware_ambiguous`) instead of one (`make_aware`), and the response is even cut off mid-sentence ('except pytz.excepti'). The fix is neither complete nor semantically equivalent to the ground truth fix."
+}

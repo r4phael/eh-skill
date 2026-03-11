@@ -1,0 +1,46 @@
+{
+  "overall": {
+    "with_skill": {
+      "n": 3,
+      "root_cause_acc": 1.0,
+      "fix_pattern_acc": 0.667,
+      "fix_semantic_acc": 0.667
+    },
+    "without_skill": {
+      "n": 3,
+      "root_cause_acc": 0.333,
+      "fix_pattern_acc": 0.333,
+      "fix_semantic_acc": 0.0
+    }
+  },
+  "by_root_cause": {
+    "Unhandled Exception": {
+      "with_skill": {
+        "n": 2,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 0.5,
+        "fix_semantic_acc": 0.5
+      },
+      "without_skill": {
+        "n": 2,
+        "root_cause_acc": 0.5,
+        "fix_pattern_acc": 0.5,
+        "fix_semantic_acc": 0.0
+      }
+    },
+    "Incorrect Handling Action": {
+      "with_skill": {
+        "n": 1,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 1.0,
+        "fix_semantic_acc": 1.0
+      },
+      "without_skill": {
+        "n": 1,
+        "root_cause_acc": 0.0,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0
+      }
+    }
+  }
+}

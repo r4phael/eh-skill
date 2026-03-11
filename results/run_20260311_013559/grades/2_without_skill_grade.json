@@ -1,0 +1,13 @@
+{
+  "prompt_id": 2,
+  "config": "without_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "mailpile",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies bare `except:` clauses as the core issue: 'These catch *everything*, including `SystemExit`, `KeyboardInterrupt`, `GeneratorExit`, and other exceptions that should never be silently swallowed.'",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model proposes replacing bare `except:` with specific exception types like `except (KeyError, ValueError)` and `except (ValueError, TypeError)`, which matches the ground truth fix pattern of 'Exception handling block operations'.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix keeps the bare `except:` clauses as-is (the diff shows no change to the except clauses themselves). The ground truth fix is identical to the original code in terms of exception handling. The model incorrectly identifies the bare excepts as the bug to fix, when the actual ground truth fix preserves them. The model's fix changes `except:` to specific exception types, which diverges from the ground truth."
+}

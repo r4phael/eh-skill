@@ -1,0 +1,13 @@
+{
+  "prompt_id": 1,
+  "config": "with_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "flair",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies 'silent exception suppression' with bare 'except: pass' as the primary issue, noting it catches KeyboardInterrupt/SystemExit and leaves tokenizer as None with no indication of failure. It also correctly identifies the missing protection in token.py's __setstate__.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix keeps the bare 'except: pass' pattern as-is (the diff shows the try/except with pass IS the intended fix). The model instead proposes replacing it with specific exception types (OSError) and logging/re-raising, which diverges from the ground truth approach. The ground truth accepts the bare except:pass as correct.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix accepts 'except: pass' as the correct solution (the diff adds it intentionally). The model's proposed fix replaces this with OSError-specific handling plus logging and re-raising for unexpected exceptions, which is semantically different from the ground truth. Additionally, the model's fix is incomplete (the token.py __setstate__ fix is not shown, and the document.py fix has a syntax error - the raise RuntimeError statement is incomplete)."
+}

@@ -1,0 +1,13 @@
+{
+  "prompt_id": 1,
+  "config": "without_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "flair",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is the bare 'except:' clause silently swallowing exceptions. But the ground truth fix keeps the bare 'except: pass' pattern \u2014 the actual bug was the ABSENCE of the try/except block (and the absence of __getstate__). The model misidentified what needed fixing.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix keeps 'except: pass' (bare except with pass), while the model proposes replacing it with 'except EnvironmentError' that logs and re-raises. The model's fix pattern (narrow exception type + logging + re-raise) is the opposite of the ground truth (bare except + pass).",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth uses 'except: pass' to silently ignore all exceptions during tokenizer reload (intentional silent failure for deserialization robustness). The model's fix raises the exception after logging, which would break deserialization when the tokenizer can't be loaded \u2014 semantically opposite behavior to the ground truth."
+}

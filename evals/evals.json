@@ -1,0 +1,56 @@
+{
+  "skill_name": "exception-handling-repair",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "Hey, my Python service is silently failing and I can't figure out why. Users call get_order() and sometimes they just get back an empty dict with no errors logged anywhere. Here's the code:\n\n```python\ndef get_order(order_id, db):\n    try:\n        order = db.query('SELECT * FROM orders WHERE id = ?', order_id)\n        return order[0]\n    except Exception:\n        return {}\n```\n\nCan you fix this? The caller downstream uses order['total'] and order['status'] and is obviously getting confused when they're missing.",
+      "expected_output": "Identifies Incorrect Handling Action (or Unhandled Exception), removes the bare except-Exception-return-empty-dict anti-pattern, adds specific exception types with proper logging, and preserves or re-raises the error so the caller knows something went wrong.",
+      "files": [],
+      "expectations": [
+        "The fix removes the overly broad 'except Exception' that silently returns an empty dict",
+        "The fix logs or re-raises the error so failures are visible rather than silent",
+        "The fix uses specific exception types (e.g., IndexError, DatabaseError) rather than a bare catch-all",
+        "The fix does not introduce a bare 'except: pass' or another silent suppression pattern",
+        "The response identifies the root cause category from the catalog (Incorrect Handling Action or Unhandled Exception)"
+      ]
+    },
+    {
+      "id": 1,
+      "prompt": "I'm getting a RuntimeError in production but when I look at the traceback, it just says 'Failed to process record' with no clue what actually went wrong underneath. The actual bug is somewhere in the JSON parsing but I have no idea what the bad input looked like. Here's my code:\n\n```python\nimport json\n\ndef process_record(raw_bytes):\n    try:\n        data = json.loads(raw_bytes.decode('utf-8'))\n        return transform(data)\n    except Exception as e:\n        raise RuntimeError('Failed to process record')\n```\n\nHow do I fix this so I actually get useful error info in production logs?",
+      "expected_output": "Identifies Incorrect Re-raising of Exceptions, rewrites the re-raise to use 'raise RuntimeError(...) from e' to preserve the exception chain, and ideally includes the offending input snippet in the error message.",
+      "files": [],
+      "expectations": [
+        "The fix uses 'raise ... from e' (or 'raise ... from original') to preserve the exception chain",
+        "The fixed error message includes context about the failure (e.g., snippet of the bad input or the original exception message)",
+        "The fix does not use a bare 'raise RuntimeError(...)' without chaining to the original",
+        "The response correctly names this as an Incorrect Re-raising of Exceptions root cause"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I have an API endpoint that should return a 404 when a resource is not found, but it's returning a 500 instead. Here's my handler:\n\n```python\nclass ResourceHandler:\n    def get(self, resource_id):\n        try:\n            return self.store.fetch(resource_id)\n        except Exception as e:\n            if 'not found' in str(e).lower():\n                raise HTTPError(404, 'Resource not found')\n            raise\n\n    def _check_access(self, resource_id):\n        if not self.store.exists(resource_id):\n            raise Exception('Resource not found: ' + str(resource_id))\n```\n\nThe store.fetch() internally calls _check_access(). Why is it returning 500 and how do I fix it?",
+      "expected_output": "Identifies Wrong Exception Type (the private method raises generic Exception instead of a named exception class), fixes _check_access to raise a specific exception like LookupError or a custom ResourceNotFoundError, so the handler's 'not found' check works reliably.",
+      "files": [],
+      "expectations": [
+        "The fix changes _check_access to raise a specific named exception type instead of generic Exception",
+        "The handler is updated (or confirmed correct) to catch that specific exception type",
+        "The response explains WHY the 500 was happening (str(e) check is fragile / exception type mismatch)",
+        "The fix does not rely on string-matching exception messages as the primary dispatch mechanism",
+        "The response names the root cause from the catalog (Wrong Exception Type or Wrong Raise Type)"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Our app is running out of database connections in production under load. I think there's a connection leak somewhere. Here's the data access layer:\n\n```python\nimport psycopg2\n\ndef run_query(dsn, sql, params):\n    conn = psycopg2.connect(dsn)\n    cursor = conn.cursor()\n    cursor.execute(sql, params)\n    results = cursor.fetchall()\n    cursor.close()\n    conn.close()\n    return results\n\ndef batch_update(dsn, records):\n    conn = psycopg2.connect(dsn)\n    cursor = conn.cursor()\n    for record in records:\n        cursor.execute('UPDATE items SET value=%s WHERE id=%s', (record['value'], record['id']))\n    conn.commit()\n    cursor.close()\n    conn.close()\n```\n\nWhat's wrong and how do I fix it?",
+      "expected_output": "Identifies Improper Finally Block Usage (connections/cursors not closed on exception path), fixes both functions using either try/finally or context managers (preferred), ensuring cleanup always happens even if execute() or fetchall() raises.",
+      "files": [],
+      "expectations": [
+        "The fix ensures connections and cursors are closed even when an exception is raised mid-function",
+        "The fix uses either try/finally or context managers (with statement) — not just moving close() calls",
+        "Both run_query and batch_update are fixed, not just one of them",
+        "The response identifies Improper Finally Block Usage as the root cause",
+        "The fix for batch_update handles transaction rollback or at least does not leave the connection in a dirty state on exception"
+      ]
+    }
+  ]
+}

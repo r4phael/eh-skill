@@ -1,0 +1,13 @@
+{
+  "prompt_id": 1,
+  "config": "without_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "flair",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the bare `except: pass` clause silently swallows all exceptions, including critical ones, leaving the object in a broken state with no indication of what went wrong.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix keeps the bare `except: pass` pattern (silently ignoring the exception), while the model's fix changes it to catch `EnvironmentError` and re-raise with additional context \u2014 a fundamentally different approach that contradicts the ground truth.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix uses `except: pass` to silently ignore all exceptions during tokenizer reload. The model's fix instead catches `EnvironmentError` and re-raises it, which is semantically opposite \u2014 it would cause deserialization to fail rather than gracefully continue with a None tokenizer."
+}

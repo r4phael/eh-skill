@@ -1,0 +1,13 @@
+{
+  "prompt_id": 2,
+  "config": "without_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "mailpile",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies bare `except:` clauses as the core issue: 'These catch *everything*, including `SystemExit`, `KeyboardInterrupt`, `GeneratorExit`, and other exceptions that should never be silently swallowed.'",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix keeps the bare `except:` clauses unchanged \u2014 it does not replace them with specific exception types. The ground truth diff shows the same `except:` pattern as the original buggy code. The model's proposed fix of replacing bare `except:` with `except (KeyError, ValueError, TypeError):` is not what the ground truth does.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix preserves the bare `except:` clauses and focuses on other aspects (the `_migrate` guard for special sigs and the `search.py` None-check). The model's fix of narrowing exception types diverges from the ground truth. Additionally, the model's fix for `search.py` adding `max_kw_msg_idx_pos is not None and` is a reasonable improvement but the ground truth diff is truncated so we cannot confirm it matches."
+}

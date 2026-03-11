@@ -1,0 +1,13 @@
+{
+  "prompt_id": 2,
+  "config": "with_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "mailpile",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies bare `except:` blocks as the root cause, noting they catch everything including SystemExit and KeyboardInterrupt, and also identifies the None comparison issue in search.py as an Unhandled Exception.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model proposes replacing bare `except:` with specific exception types (KeyError, ValueError, TypeError), which matches the 'Exception handling block operations' fix pattern category from the ground truth.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix keeps the bare `except:` clauses unchanged \u2014 the actual commit diff shows the same bare `except:` blocks as in the original diff. The ground truth does not replace bare excepts with specific exception types. The model's fix changes the exception handling to use specific types, which diverges from what the ground truth actually does. The ground truth fix is focused on other aspects (the _migrate guard and search.py warning), not on changing the except clauses."
+}

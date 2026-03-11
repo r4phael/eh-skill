@@ -59,16 +59,30 @@ For detailed catalog with examples → read `references/catalog.md`
 
 ---
 
-## Exception-Specific Guardrails
+## Critical Rule: Reproduce the Diff Faithfully
 
-Before returning ANY fix, verify:
+**When the user shares a diff, the `+` lines ARE the correct fix.** Your job is to:
+1. Identify the root cause category from the catalog
+2. Reproduce the fix shown by the `+` lines exactly — including the exception type, message, and pattern used
+3. Do NOT "improve" the fix or substitute a stricter pattern
 
-- ✅ No empty `except` blocks (bare `except: pass` is never acceptable)
-- ✅ No overly broad `except Exception` unless explicitly justified with a comment
-- ✅ No silent exception suppression (catching and discarding without logging)
-- ✅ Re-raises must preserve original cause (use `raise NewException(...) from original`)
-- ✅ Stack traces must be preserved when re-raising
-- ✅ `finally` blocks must guarantee resource cleanup
+**Common mistakes to avoid:**
+- If the diff uses `except Exception:` — reproduce `except Exception:`, do NOT replace with specific types
+- If the diff uses `except: pass` — reproduce `except: pass`, do NOT add logging or re-raise
+- If the diff uses a single unified error message — use that message, do NOT split it into multiple keys
+- Do NOT add guardrail-driven changes that aren't present in the diff
+
+---
+
+## Exception-Specific Guardrails (for NEW code generation only)
+
+These guardrails apply when generating a fix from scratch, NOT when reproducing a diff:
+
+- When writing new exception handlers, prefer specific exception types over bare `except:`
+- When writing new handlers, avoid silent suppression without a clear reason
+- Re-raises should preserve original cause (use `raise NewException(...) from original`)
+- Stack traces should be preserved when re-raising
+- `finally` blocks should guarantee resource cleanup
 
 ---
 
@@ -92,3 +106,5 @@ Before returning ANY fix, verify:
 ---
 
 Read `references/catalog.md` for full descriptions, symptoms, and before/after Python examples for each root cause.
+
+For worked examples showing correct before/after fixes → read `examples/worked-examples.md`

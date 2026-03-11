@@ -1,0 +1,13 @@
+{
+  "prompt_id": 2,
+  "config": "with_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "mailpile",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that GetMaxMsgIdxPos() can return None and that the caller in search.py uses the return value in a numeric comparison without guarding against None, causing TypeError in Python 3.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix focuses on the exception handling block operations within postinglist.py (the bare except clauses). The model's primary fix targets the call site in search.py with a None guard, which is not what the ground truth does. The ground truth fix pattern is 'Exception handling block operations' matching the bare except clauses, not adding a None check at the call site.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix is essentially the same code as the diff (the ground truth appears to be the same new code being added, with bare except clauses kept as-is). The model proposes changing bare except to specific exception types and adding a None guard in search.py, which goes beyond what the ground truth fix does. The model's fix is not semantically equivalent to the ground truth."
+}

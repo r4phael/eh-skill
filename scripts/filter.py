@@ -1,0 +1,224 @@
+"""
+filter.py
+---------
+Filters the enriched EH bugs dataset and splits it into:
+  - dataset/skill_examples.csv   (used to build/illustrate the skill)
+  - dataset/eval_set.csv         (used to evaluate skill vs. no-skill)
+
+All thresholds and balancing strategy are defined as CONSTANTS below —
+edit them here before running, no need to touch the logic.
+
+Usage:
+  python scripts/filter.py [--input PATH]
+"""
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+# ══════════════════════════════════════════════════════════════════════════════
+# CONSTANTS — edit these to tune filtering and balancing
+# ══════════════════════════════════════════════════════════════════════════════
+
+# ── Input / output ────────────────────────────────────────────────────────────
+INPUT_PATH   = Path("dataset/eh_bugs_enriched.csv")
+TRAIN_OUT    = Path("dataset/skill_examples.csv")
+EVAL_OUT     = Path("dataset/eval_set.csv")
+
+# ── Diff size thresholds ──────────────────────────────────────────────────────
+# Commits with diffs larger than these are dropped (too complex to benchmark).
+MAX_DIFF_LINES = 150   # total lines added + deleted across all files
+MAX_DIFF_FILES = 5     # number of files touched by the commit
+
+# ── Root cause inclusion threshold ───────────────────────────────────────────
+# Root causes with fewer examples than this (after diff filtering) are dropped.
+# Keeps the evaluation from being driven by near-empty categories.
+MIN_RC_COUNT = 5
+
+# ── 1:1 root-cause → fix mapping ─────────────────────────────────────────────
+# If True, for each root cause keep only rows whose fix_grp matches the most
+# common fix for that root cause. This mirrors how the skill is designed.
+# If False, all fix types per root cause are kept.
+ENFORCE_DOMINANT_FIX = True
+
+# ── Class balancing ───────────────────────────────────────────────────────────
+# Strategy for handling the heavy class imbalance (Unhandled Exception >> rest).
+#
+#   'none'      — keep natural distribution as-is (reflects real-world freq.)
+#   'cap'       — cap each root cause at MAX_EXAMPLES_PER_RC examples
+#   'equal'     — downsample every root cause to the size of the smallest one
+#
+# For the paper: 'none' is most ecologically valid; 'cap' is a good compromise.
+BALANCE_STRATEGY    = "cap"
+MAX_EXAMPLES_PER_RC = 60     # used only when BALANCE_STRATEGY = 'cap'
+
+# ── Train / eval split ────────────────────────────────────────────────────────
+# Fraction of examples (per root cause, stratified) used for skill building.
+# The rest goes to the evaluation set.
+TRAIN_RATIO  = 0.30   # 30% → skill examples, 70% → evaluation
+RANDOM_SEED  = 42
+
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+def separator(title=""):
+    width = 70
+    if title:
+        print(f"\n{'─' * 3} {title} {'─' * (width - len(title) - 5)}")
+    else:
+        print("─" * width)
+
+
+def print_dist(series, label):
+    counts = series.value_counts()
+    print(f"\n{label} ({counts.sum()} rows, {len(counts)} categories):")
+    for val, cnt in counts.items():
+        bar = "█" * (cnt // 5)
+        print(f"  {cnt:4d}  {bar}  {val}")
+
+
+def build_dominant_fix_map(df: pd.DataFrame) -> dict:
+    """Return {root_cause_grp: most_common_fix_grp}."""
+    return {
+        rc: grp["fix_grp"].value_counts().idxmax()
+        for rc, grp in df.groupby("root_cause_grp")
+    }
+
+
+def apply_balance(df: pd.DataFrame, strategy: str, max_per_rc: int, seed: int) -> pd.DataFrame:
+    if strategy == "none":
+        return df
+
+    groups = [grp for _, grp in df.groupby("root_cause_grp")]
+
+    if strategy == "cap":
+        return pd.concat(
+            [g.sample(min(len(g), max_per_rc), random_state=seed) for g in groups]
+        ).sort_index()
+
+    if strategy == "equal":
+        min_size = min(len(g) for g in groups)
+        return pd.concat(
+            [g.sample(min_size, random_state=seed) for g in groups]
+        ).sort_index()
+
+    raise ValueError(f"Unknown BALANCE_STRATEGY: {strategy!r}. Use 'none', 'cap', or 'equal'.")
+
+
+def stratified_split(df: pd.DataFrame, train_ratio: float, seed: int):
+    train_parts, eval_parts = [], []
+    for _, grp in df.groupby("root_cause_grp"):
+        shuffled = grp.sample(frac=1, random_state=seed)
+        n_train = max(1, round(len(shuffled) * train_ratio))
+        train_parts.append(shuffled.iloc[:n_train])
+        eval_parts.append(shuffled.iloc[n_train:])
+    return pd.concat(train_parts).sort_index(), pd.concat(eval_parts).sort_index()
+
+
+def main(input_path: Path):
+    # ── Load ──────────────────────────────────────────────────────────────────
+    separator("Step 0 — Load enriched dataset")
+    df = pd.read_csv(input_path, index_col=0)
+    print(f"Loaded {len(df)} rows from {input_path}")
+    print_dist(df["root_cause_grp"], "Raw root cause distribution")
+
+    # ── Step 1: Keep only successfully fetched rows ───────────────────────────
+    separator("Step 1 — Keep rows with successful GitHub fetch (api_status = ok)")
+    before = len(df)
+    df = df[df["api_status"] == "ok"].copy()
+    print(f"Dropped {before - len(df)} rows (not fetched / errors). Remaining: {len(df)}")
+
+    # ── Step 2: Diff size filter ──────────────────────────────────────────────
+    separator(f"Step 2 — Diff size filter (≤{MAX_DIFF_LINES} lines, ≤{MAX_DIFF_FILES} files)")
+    before = len(df)
+    df = df[
+        (df["diff_lines"] <= MAX_DIFF_LINES) &
+        (df["diff_files"] <= MAX_DIFF_FILES)
+    ].copy()
+    print(f"Dropped {before - len(df)} rows (diff too large). Remaining: {len(df)}")
+    print(f"\ndiff_lines — mean: {df['diff_lines'].mean():.1f}, "
+          f"median: {df['diff_lines'].median():.1f}, max: {df['diff_lines'].max()}")
+    print(f"diff_files — mean: {df['diff_files'].mean():.1f}, max: {df['diff_files'].max()}")
+
+    # ── Step 3: 1:1 root cause → dominant fix mapping ────────────────────────
+    if ENFORCE_DOMINANT_FIX:
+        separator("Step 3 — Enforce dominant fix per root cause (1:1 mapping)")
+        rc_to_fix = build_dominant_fix_map(df)
+        print("\nDominant fix per root cause:")
+        for rc, fx in sorted(rc_to_fix.items(),
+                              key=lambda x: -(df["root_cause_grp"] == x[0]).sum()):
+            n_total = (df["root_cause_grp"] == rc).sum()
+            n_match = ((df["root_cause_grp"] == rc) & (df["fix_grp"] == fx)).sum()
+            print(f"  {rc}\n    → {fx}  ({n_match}/{n_total}, {n_match/n_total:.0%})")
+        df["_dominant_fix"] = df["root_cause_grp"].map(rc_to_fix)
+        before = len(df)
+        df = df[df["fix_grp"] == df["_dominant_fix"]].drop(columns=["_dominant_fix"])
+        print(f"\nDropped {before - len(df)} rows (non-dominant fix). Remaining: {len(df)}")
+    else:
+        separator("Step 3 — Skipped (ENFORCE_DOMINANT_FIX = False)")
+
+    # ── Step 4: Drop rare root causes ─────────────────────────────────────────
+    separator(f"Step 4 — Drop root causes with < {MIN_RC_COUNT} examples")
+    rc_counts = df["root_cause_grp"].value_counts()
+    kept  = rc_counts[rc_counts >= MIN_RC_COUNT].index
+    dropped_rcs = rc_counts[rc_counts < MIN_RC_COUNT]
+    if not dropped_rcs.empty:
+        print("Dropped categories:")
+        for rc, cnt in dropped_rcs.items():
+            print(f"  {cnt:3d}  {rc}")
+    df = df[df["root_cause_grp"].isin(kept)].copy()
+    print(f"Remaining: {len(df)} rows")
+    print_dist(df["root_cause_grp"], "Kept root causes")
+
+    # ── Step 5: Class balancing ───────────────────────────────────────────────
+    separator(f"Step 5 — Class balancing (strategy={BALANCE_STRATEGY!r}"
+              + (f", cap={MAX_EXAMPLES_PER_RC}" if BALANCE_STRATEGY == "cap" else "") + ")")
+    before = len(df)
+    df = apply_balance(df, BALANCE_STRATEGY, MAX_EXAMPLES_PER_RC, RANDOM_SEED)
+    print(f"Rows before: {before}  →  after: {len(df)}")
+    print_dist(df["root_cause_grp"], "Distribution after balancing")
+
+    # ── Step 6: Stratified train / eval split ─────────────────────────────────
+    separator(f"Step 6 — Stratified split ({TRAIN_RATIO:.0%} skill / {1-TRAIN_RATIO:.0%} eval)")
+    df_train, df_eval = stratified_split(df, TRAIN_RATIO, RANDOM_SEED)
+
+    # ── Save ──────────────────────────────────────────────────────────────────
+    df_train.to_csv(TRAIN_OUT)
+    df_eval.to_csv(EVAL_OUT)
+
+    # ── Summary report ────────────────────────────────────────────────────────
+    separator("Summary")
+    print(f"\n{'Dataset':<35} {'Rows':>5}  {'Root causes':>12}")
+    print(f"{'─'*35} {'─'*5}  {'─'*12}")
+    total_raw = pd.read_csv(input_path, index_col=0)
+    print(f"{'Raw (enriched input)':<35} {len(total_raw):>5}  {total_raw['root_cause_grp'].nunique():>12}")
+    print(f"{'After all filters + balancing':<35} {len(df):>5}  {df['root_cause_grp'].nunique():>12}")
+    print(f"{'  → skill examples (train)':<35} {len(df_train):>5}")
+    print(f"{'  → evaluation set (eval)':<35} {len(df_eval):>5}")
+    print(f"\nSaved:")
+    print(f"  {TRAIN_OUT}")
+    print(f"  {EVAL_OUT}")
+    print_dist(df_train["root_cause_grp"], "Skill examples by root cause")
+    print_dist(df_eval["root_cause_grp"],  "Evaluation set by root cause")
+    separator()
+
+    print(f"\nActive constants:")
+    print(f"  MAX_DIFF_LINES       = {MAX_DIFF_LINES}")
+    print(f"  MAX_DIFF_FILES       = {MAX_DIFF_FILES}")
+    print(f"  MIN_RC_COUNT         = {MIN_RC_COUNT}")
+    print(f"  ENFORCE_DOMINANT_FIX = {ENFORCE_DOMINANT_FIX}")
+    print(f"  BALANCE_STRATEGY     = {BALANCE_STRATEGY!r}")
+    if BALANCE_STRATEGY == "cap":
+        print(f"  MAX_EXAMPLES_PER_RC  = {MAX_EXAMPLES_PER_RC}")
+    print(f"  TRAIN_RATIO          = {TRAIN_RATIO}")
+    print(f"  RANDOM_SEED          = {RANDOM_SEED}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--input", default=INPUT_PATH, type=Path,
+                        help="Path to enriched CSV (output of collect.py)")
+    args = parser.parse_args()
+    main(args.input)
