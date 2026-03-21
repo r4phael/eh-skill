@@ -34,7 +34,7 @@ MAX_DIFF_FILES = 5     # number of files touched by the commit
 # ── Root cause inclusion threshold ───────────────────────────────────────────
 # Root causes with fewer examples than this (after diff filtering) are dropped.
 # Keeps the evaluation from being driven by near-empty categories.
-MIN_RC_COUNT = 5
+MIN_RC_COUNT = 1
 
 # ── 1:1 root-cause → fix mapping ─────────────────────────────────────────────
 # If True, for each root cause keep only rows whose fix_grp matches the most

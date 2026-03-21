@@ -104,6 +104,152 @@ from rest_framework import serializers
     }
     outputs = {}
     field = serializers.DateTimeField(default_timezone=pytz.timezone('America/New_York'))"
+65,pandas,issue,1068,"bug: fix searchsorted off by one error, close #1068",Wes McKinney,2012-04-16 16:45:37-04:00,FALSE,"Bug,Timeseries",https://github.com/pandas-dev/pandas/issues/1068,True,Y,Incorrect Error Recovery,Incorrect Error Recovery,Incorrect Re-raising of Exceptions ,Incorrect Re-raising of Exceptions ,Add a raise condition,Improve raising conditions,e1552a607be435b71e16da02940118b30a25b939,https://github.com/pandas-dev/pandas,ok,25.0,3.0,"[""pandas/core/groupby.py"", ""pandas/core/index.py"", ""pandas/tests/test_timeseries.py""]","# --- pandas/core/groupby.py ---
+@@ -1323,10 +1323,6 @@ def _get_index():
+                 index = MultiIndex.from_tuples(keys, names=self.grouper.names)
+             else:
+                 index = Index(keys, name=self.grouper.names[0])
+-                # if len(keys) == self.grouper.ngroups:
+-                #     index = self.grouper.result_index
+-                # else:
+-                #     index = Index(keys, name=self.grouper.names[0])
+             return index
+ 
+         if isinstance(values[0], Series):
+
+# --- pandas/core/index.py ---
+@@ -1711,23 +1711,22 @@ def _partial_date_slice(self, reso, parsed):
+         if reso == 'year':
+             t1 = to_timestamp(datetime(parsed.year, 1, 1))
+             t2 = to_timestamp(datetime(parsed.year, 12, 31))
+-            i1, i2 = np.searchsorted(self.asi8, [t1.value, t2.value])
+-            return slice(i1, i2+1)
+         elif reso == 'month':
+             d = lib.monthrange(parsed.year, parsed.month)[1]
+             t1 = to_timestamp(datetime(parsed.year, parsed.month, 1))
+             t2 = to_timestamp(datetime(parsed.year, parsed.month, d))
+-            i1, i2 = np.searchsorted(self.asi8, [t1.value, t2.value])
+-            return slice(i1, i2+1)
+         elif reso == 'quarter':
+             qe = (((parsed.month - 1) + 2) % 12) + 1 # two months ahead
+             d = lib.monthrange(parsed.year, qe)[1]   # at end of month
+             t1 = to_timestamp(datetime(parsed.year, parsed.month, 1))
+             t2 = to_timestamp(datetime(parsed.year, qe, d))
+-            i1, i2 = np.searchsorted(self.asi8, [t1.value, t2.value])
+-            return slice(i1, i2+1)
++        else:
++            raise KeyError
+ 
+-        raise KeyError
++        stamps = self.asi8
++        left = stamps.searchsorted(t1.value, side='left')
++        right = stamps.searchsorted(t2.value, side='right')
++        return slice(left, right)
+ 
+     def get_value(self, series, key):
+         """"""
+
+# --- pandas/tests/test_timeseries.py ---
+@@ -548,10 +548,14 @@ def test_slice_year(self):
+         dti = DatetimeIndex(freq='B', start=datetime(2005,1,1), periods=500)
+ 
+         s = Series(np.arange(len(dti)), index=dti)
+-        self.assertEquals(len(s['2005']), 261)
++        result = s['2005']
++        expected = s[s.index.year == 2005]
++        assert_series_equal(result, expected)
+ 
+         df = DataFrame(np.random.rand(len(dti), 5), index=dti)
+-        self.assertEquals(len(df.ix['2005']), 261)
++        result = df.ix['2005']
++        expected = df[df.index.year == 2005]
++        assert_frame_equal(result, expected)
+ 
+     def test_slice_quarter(self):
+         dti = DatetimeIndex(freq='D', start=datetime(2000,6,1), periods=500)","                index = MultiIndex.from_tuples(keys, names=self.grouper.names)
+            else:
+                index = Index(keys, name=self.grouper.names[0])
+                # if len(keys) == self.grouper.ngroups:
+                #     index = self.grouper.result_index
+                # else:
+                #     index = Index(keys, name=self.grouper.names[0])
+            return index
+
+        if isinstance(values[0], Series):
+        if reso == 'year':
+            t1 = to_timestamp(datetime(parsed.year, 1, 1))
+            t2 = to_timestamp(datetime(parsed.year, 12, 31))
+            i1, i2 = np.searchsorted(self.asi8, [t1.value, t2.value])
+            return slice(i1, i2+1)
+        elif reso == 'month':
+            d = lib.monthrange(parsed.year, parsed.month)[1]
+            t1 = to_timestamp(datetime(parsed.year, parsed.month, 1))
+            t2 = to_timestamp(datetime(parsed.year, parsed.month, d))
+            i1, i2 = np.searchsorted(self.asi8, [t1.value, t2.value])
+            return slice(i1, i2+1)
+        elif reso == 'quarter':
+            qe = (((parsed.month - 1) + 2) % 12) + 1 # two months ahead
+            d = lib.monthrange(parsed.year, qe)[1]   # at end of month
+            t1 = to_timestamp(datetime(parsed.year, parsed.month, 1))
+            t2 = to_timestamp(datetime(parsed.year, qe, d))
+            i1, i2 = np.searchsorted(self.asi8, [t1.value, t2.value])
+            return slice(i1, i2+1)
+
+        raise KeyError
+
+    def get_value(self, series, key):
+        """"""
+        dti = DatetimeIndex(freq='B', start=datetime(2005,1,1), periods=500)
+
+        s = Series(np.arange(len(dti)), index=dti)
+        self.assertEquals(len(s['2005']), 261)
+
+        df = DataFrame(np.random.rand(len(dti), 5), index=dti)
+        self.assertEquals(len(df.ix['2005']), 261)
+
+    def test_slice_quarter(self):
+        dti = DatetimeIndex(freq='D', start=datetime(2000,6,1), periods=500)","                index = MultiIndex.from_tuples(keys, names=self.grouper.names)
+            else:
+                index = Index(keys, name=self.grouper.names[0])
+            return index
+
+        if isinstance(values[0], Series):
+        if reso == 'year':
+            t1 = to_timestamp(datetime(parsed.year, 1, 1))
+            t2 = to_timestamp(datetime(parsed.year, 12, 31))
+        elif reso == 'month':
+            d = lib.monthrange(parsed.year, parsed.month)[1]
+            t1 = to_timestamp(datetime(parsed.year, parsed.month, 1))
+            t2 = to_timestamp(datetime(parsed.year, parsed.month, d))
+        elif reso == 'quarter':
+            qe = (((parsed.month - 1) + 2) % 12) + 1 # two months ahead
+            d = lib.monthrange(parsed.year, qe)[1]   # at end of month
+            t1 = to_timestamp(datetime(parsed.year, parsed.month, 1))
+            t2 = to_timestamp(datetime(parsed.year, qe, d))
+        else:
+            raise KeyError
+
+        stamps = self.asi8
+        left = stamps.searchsorted(t1.value, side='left')
+        right = stamps.searchsorted(t2.value, side='right')
+        return slice(left, right)
+
+    def get_value(self, series, key):
+        """"""
+        dti = DatetimeIndex(freq='B', start=datetime(2005,1,1), periods=500)
+
+        s = Series(np.arange(len(dti)), index=dti)
+        result = s['2005']
+        expected = s[s.index.year == 2005]
+        assert_series_equal(result, expected)
+
+        df = DataFrame(np.random.rand(len(dti), 5), index=dti)
+        result = df.ix['2005']
+        expected = df[df.index.year == 2005]
+        assert_frame_equal(result, expected)
+
+    def test_slice_quarter(self):
+        dti = DatetimeIndex(freq='D', start=datetime(2000,6,1), periods=500)"
 75,flair,issue,1827,gh-1827: fix deserialization issues in transformer tokenizers,alanakbik,2020-09-14 10:43:13+02:00,FALSE,"bug,wontfix",https://github.com/flairnlp/flair/issues/1827,True,Y,Unexpected Application Crash,Unexpected Application Crash,Incorrect Handling Action,Incorrect Handling Action,Add a exception handling block,Exception handling block operations,75fd95b417783e342b0ae27794e0ca6b66d80b0a,https://github.com/flairnlp/flair,ok,15.0,2.0,"[""flair/embeddings/document.py"", ""flair/embeddings/token.py""]","# --- flair/embeddings/document.py ---
 @@ -172,12 +172,20 @@ def embedding_length(self) -> int:
              else self.model.config.hidden_size
@@ -387,6 +533,274 @@ class DocumentPoolEmbeddings(DocumentEmbeddings):
 
         self.config.command_cache.mark_dirty(set([u'mail:all']) | keywords)
         return keywords, snippet"
+105,awx,issue,10788,merge pull request #10788 from beeankha/fix_sanity_errors_collections,Bianca Henderson,2021-08-03 08:56:43-04:00,TRUE,"type:bug,component:awx_collection",https://github.com/ansible/awx/issues/10788,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,API Misuse,API-Related Exception Handling Errors ,Add a raise condition,Improve raising conditions,e84a629ada1d1340dfc51159ae3f56516984334e,https://github.com/ansible/awx,ok,25.0,5.0,"[""awx_collection/plugins/inventory/controller.py"", ""awx_collection/plugins/lookup/schedule_rrule.py"", ""awx_collection/plugins/module_utils/controller_module.py"", ""awx_collection/test/awx/conftest.py"", ""awx_collection/test/awx/test_project.py""]","# --- awx_collection/plugins/inventory/controller.py ---
+@@ -72,6 +72,7 @@
+ from ansible.plugins.inventory import BaseInventoryPlugin
+ from ansible.config.manager import ensure_type
+ 
++from ansible.module_utils.six import raise_from
+ from ..module_utils.controller_api import ControllerAPIModule
+ 
+ 
+@@ -130,9 +131,9 @@ def parse(self, inventory, loader, path, cache=True):
+             try:
+                 inventory_id = ensure_type(inventory_id, 'str')
+             except ValueError as e:
+-                raise AnsibleOptionsError(
++                raise_from(AnsibleOptionsError(
+                     'Invalid type for configuration option inventory_id, ' 'not integer, and cannot convert to string: {err}'.format(err=to_native(e))
+-                ) from e
++                ), e)
+         inventory_id = inventory_id.replace('/', '')
+         inventory_url = '/api/v2/inventories/{inv_id}/script/'.format(inv_id=inventory_id)
+ 
+
+# --- awx_collection/plugins/lookup/schedule_rrule.py ---
+@@ -169,7 +169,7 @@ def get_rrule(frequency, kwargs):
+             try:
+                 rrule_kwargs['dtstart'] = LookupModule.parse_date_time(kwargs['start_date'])
+             except Exception as e:
+-                raise AnsibleError('Parameter start_date must be in the format YYYY-MM-DD [HH:MM:SS]') from e
++                raise_from(AnsibleError('Parameter start_date must be in the format YYYY-MM-DD [HH:MM:SS]'), e)
+ 
+         # If we are a none frequency we don't need anything else
+         if frequency == 'none':
+@@ -184,7 +184,7 @@ def get_rrule(frequency, kwargs):
+                     try:
+                         rrule_kwargs['until'] = LookupModule.parse_date_time(end_on)
+                     except Exception as e:
+-                        raise AnsibleError('Parameter end_on must either be an integer or in the format YYYY-MM-DD [HH:MM:SS]') from e
++                        raise_from(AnsibleError('Parameter end_on must either be an integer or in the format YYYY-MM-DD [HH:MM:SS]'), e)
+ 
+             # A week-based frequency can also take the on_days parameter
+             if frequency == 'week' and 'on_days' in kwargs:
+@@ -208,15 +208,15 @@ def get_rrule(frequency, kwargs):
+                         if my_month_day < 1 or my_month_day > 31:
+                             raise Exception()
+                     except Exception as e:
+-                        raise AnsibleError('month_day_number must be between 1 and 31') from e
++                        raise_from(AnsibleError('month_day_number must be between 1 and 31'), e)
+ 
+                     rrule_kwargs['bymonthday'] = my_month_day
+ 
+                 if 'on_the' in kwargs:
+                     try:
+                         (occurance, weekday) = kwargs['on_the'].split(' ')
+                     except Exception as e:
+-                        raise AnsibleError('on_the parameter must be two words separated by a space') from e
++                        raise_from(AnsibleError('on_the parameter must be two words separated by a space'), e)
+ 
+                     if weekday not in LookupModule.weekdays:
+                         raise AnsibleError('Weekday portion of on_the parameter is not valid')
+
+# --- awx_collection/plugins/module_utils/controller_module.py ---
+@@ -3,7 +3,7 @@
+ __metaclass__ = type
+ 
+ from ansible.module_utils.basic import AnsibleModule, env_fallback
+-from ansible.module_utils.six import string_types
++from ansible.module_utils.six import raise_from, string_types
+ from ansible.module_utils.six.moves import StringIO
+ from ansible.module_utils.six.moves.urllib.parse import urlparse, urlencode
+ from ansible.module_utils.six.moves.configparser import ConfigParser, NoOptionError
+@@ -238,10 +238,10 @@ def load_config(self, config_path):
+                             pass
+ 
+                 except Exception as e:
+-                    raise ConfigFileException(""An unknown exception occured trying to ini load config file: {0}"".format(e)) from e
++                    raise_from(ConfigFileException(""An unknown exception occured trying to ini load config file: {0}"".format(e)), e)
+ 
+         except Exception as e:
+-            raise ConfigFileException(""An unknown exception occured trying to load config file: {0}"".format(e)) from e
++            raise_from(ConfigFileException(""An unknown exception occured trying to load config file: {0}"".format(e)), e)
+ 
+         # If we made it here, we have a dict which has values in it from our config, any final settings logic can be performed here
+         for honorred_setting in self.short_params:
+
+# --- awx_collection/test/awx/conftest.py ---
+@@ -15,6 +15,8 @@
+ 
+ import pytest
+ 
++from ansible.module_utils.six import raise_from
++
+ from awx.main.tests.functional.conftest import _request
+ from awx.main.models import Organization, Project, Inventory, JobTemplate, Credential, CredentialType, ExecutionEnvironment, UnifiedJob
+ 
+@@ -184,7 +186,7 @@ def mock_load_params(self):
+         try:
+             result = json.loads(module_stdout)
+         except Exception as e:
+-            raise Exception('Module did not write valid JSON, error: {0}, stdout:\n{1}'.format(str(e), module_stdout)) from e
++            raise_from(Exception('Module did not write valid JSON, error: {0}, stdout:\n{1}'.format(str(e), module_stdout)), e)
+         # A module exception should never be a test expectation
+         if 'exception' in result:
+             if ""ModuleNotFoundError: No module named 'tower_cli'"" in result['exception']:
+
+# --- awx_collection/test/awx/test_project.py ---
+@@ -47,4 +47,4 @@ def test_create_project_copy_from(run_module, admin_user, organization, silence_
+         dict(name=proj_name, copy_from='foo', scm_type='git', wait=False),
+         admin_user,
+     )
+-    silence_warning.assert_called_with(f""A project with the name {proj_name} already exists."")
++    silence_warning.assert_called_with(""A project with the name {0} already exists."".format(proj_name))","from ansible.plugins.inventory import BaseInventoryPlugin
+from ansible.config.manager import ensure_type
+
+from ..module_utils.controller_api import ControllerAPIModule
+
+
+            try:
+                inventory_id = ensure_type(inventory_id, 'str')
+            except ValueError as e:
+                raise AnsibleOptionsError(
+                    'Invalid type for configuration option inventory_id, ' 'not integer, and cannot convert to string: {err}'.format(err=to_native(e))
+                ) from e
+        inventory_id = inventory_id.replace('/', '')
+        inventory_url = '/api/v2/inventories/{inv_id}/script/'.format(inv_id=inventory_id)
+
+            try:
+                rrule_kwargs['dtstart'] = LookupModule.parse_date_time(kwargs['start_date'])
+            except Exception as e:
+                raise AnsibleError('Parameter start_date must be in the format YYYY-MM-DD [HH:MM:SS]') from e
+
+        # If we are a none frequency we don't need anything else
+        if frequency == 'none':
+                    try:
+                        rrule_kwargs['until'] = LookupModule.parse_date_time(end_on)
+                    except Exception as e:
+                        raise AnsibleError('Parameter end_on must either be an integer or in the format YYYY-MM-DD [HH:MM:SS]') from e
+
+            # A week-based frequency can also take the on_days parameter
+            if frequency == 'week' and 'on_days' in kwargs:
+                        if my_month_day < 1 or my_month_day > 31:
+                            raise Exception()
+                    except Exception as e:
+                        raise AnsibleError('month_day_number must be between 1 and 31') from e
+
+                    rrule_kwargs['bymonthday'] = my_month_day
+
+                if 'on_the' in kwargs:
+                    try:
+                        (occurance, weekday) = kwargs['on_the'].split(' ')
+                    except Exception as e:
+                        raise AnsibleError('on_the parameter must be two words separated by a space') from e
+
+                    if weekday not in LookupModule.weekdays:
+                        raise AnsibleError('Weekday portion of on_the parameter is not valid')
+__metaclass__ = type
+
+from ansible.module_utils.basic import AnsibleModule, env_fallback
+from ansible.module_utils.six import string_types
+from ansible.module_utils.six.moves import StringIO
+from ansible.module_utils.six.moves.urllib.parse import urlparse, urlencode
+from ansible.module_utils.six.moves.configparser import ConfigParser, NoOptionError
+                            pass
+
+                except Exception as e:
+                    raise ConfigFileException(""An unknown exception occured trying to ini load config file: {0}"".format(e)) from e
+
+        except Exception as e:
+            raise ConfigFileException(""An unknown exception occured trying to load config file: {0}"".format(e)) from e
+
+        # If we made it here, we have a dict which has values in it from our config, any final settings logic can be performed here
+        for honorred_setting in self.short_params:
+
+import pytest
+
+from awx.main.tests.functional.conftest import _request
+from awx.main.models import Organization, Project, Inventory, JobTemplate, Credential, CredentialType, ExecutionEnvironment, UnifiedJob
+
+        try:
+            result = json.loads(module_stdout)
+        except Exception as e:
+            raise Exception('Module did not write valid JSON, error: {0}, stdout:\n{1}'.format(str(e), module_stdout)) from e
+        # A module exception should never be a test expectation
+        if 'exception' in result:
+            if ""ModuleNotFoundError: No module named 'tower_cli'"" in result['exception']:
+        dict(name=proj_name, copy_from='foo', scm_type='git', wait=False),
+        admin_user,
+    )
+    silence_warning.assert_called_with(f""A project with the name {proj_name} already exists."")","from ansible.plugins.inventory import BaseInventoryPlugin
+from ansible.config.manager import ensure_type
+
+from ansible.module_utils.six import raise_from
+from ..module_utils.controller_api import ControllerAPIModule
+
+
+            try:
+                inventory_id = ensure_type(inventory_id, 'str')
+            except ValueError as e:
+                raise_from(AnsibleOptionsError(
+                    'Invalid type for configuration option inventory_id, ' 'not integer, and cannot convert to string: {err}'.format(err=to_native(e))
+                ), e)
+        inventory_id = inventory_id.replace('/', '')
+        inventory_url = '/api/v2/inventories/{inv_id}/script/'.format(inv_id=inventory_id)
+
+            try:
+                rrule_kwargs['dtstart'] = LookupModule.parse_date_time(kwargs['start_date'])
+            except Exception as e:
+                raise_from(AnsibleError('Parameter start_date must be in the format YYYY-MM-DD [HH:MM:SS]'), e)
+
+        # If we are a none frequency we don't need anything else
+        if frequency == 'none':
+                    try:
+                        rrule_kwargs['until'] = LookupModule.parse_date_time(end_on)
+                    except Exception as e:
+                        raise_from(AnsibleError('Parameter end_on must either be an integer or in the format YYYY-MM-DD [HH:MM:SS]'), e)
+
+            # A week-based frequency can also take the on_days parameter
+            if frequency == 'week' and 'on_days' in kwargs:
+                        if my_month_day < 1 or my_month_day > 31:
+                            raise Exception()
+                    except Exception as e:
+                        raise_from(AnsibleError('month_day_number must be between 1 and 31'), e)
+
+                    rrule_kwargs['bymonthday'] = my_month_day
+
+                if 'on_the' in kwargs:
+                    try:
+                        (occurance, weekday) = kwargs['on_the'].split(' ')
+                    except Exception as e:
+                        raise_from(AnsibleError('on_the parameter must be two words separated by a space'), e)
+
+                    if weekday not in LookupModule.weekdays:
+                        raise AnsibleError('Weekday portion of on_the parameter is not valid')
+__metaclass__ = type
+
+from ansible.module_utils.basic import AnsibleModule, env_fallback
+from ansible.module_utils.six import raise_from, string_types
+from ansible.module_utils.six.moves import StringIO
+from ansible.module_utils.six.moves.urllib.parse import urlparse, urlencode
+from ansible.module_utils.six.moves.configparser import ConfigParser, NoOptionError
+                            pass
+
+                except Exception as e:
+                    raise_from(ConfigFileException(""An unknown exception occured trying to ini load config file: {0}"".format(e)), e)
+
+        except Exception as e:
+            raise_from(ConfigFileException(""An unknown exception occured trying to load config file: {0}"".format(e)), e)
+
+        # If we made it here, we have a dict which has values in it from our config, any final settings logic can be performed here
+        for honorred_setting in self.short_params:
+
+import pytest
+
+from ansible.module_utils.six import raise_from
+
+from awx.main.tests.functional.conftest import _request
+from awx.main.models import Organization, Project, Inventory, JobTemplate, Credential, CredentialType, ExecutionEnvironment, UnifiedJob
+
+        try:
+            result = json.loads(module_stdout)
+        except Exception as e:
+            raise_from(Exception('Module did not write valid JSON, error: {0}, stdout:\n{1}'.format(str(e), module_stdout)), e)
+        # A module exception should never be a test expectation
+        if 'exception' in result:
+            if ""ModuleNotFoundError: No module named 'tower_cli'"" in result['exception']:
+        dict(name=proj_name, copy_from='foo', scm_type='git', wait=False),
+        admin_user,
+    )
+    silence_warning.assert_called_with(""A project with the name {0} already exists."".format(proj_name))"
 108,pandas,issue,3334,bug: fixes issue #3334: brittle margin computation in pivot_table,Richard T. Guy,2013-07-03 10:35:53-04:00,FALSE,Bug,https://github.com/pandas-dev/pandas/issues/3334,True,Y,Unexpected Application Crash,Unexpected Application Crash,Incorrect Handling Action,Incorrect Handling Action,Add a exception handling block,Exception handling block operations,856a88b5e2780632786dabe7d1184a5c72b40d45,https://github.com/pandas-dev/pandas,ok,139.0,4.0,"[""doc/source/release.rst"", ""doc/source/v0.13.0.txt"", ""pandas/tools/pivot.py"", ""pandas/tools/tests/test_pivot.py""]","# --- pandas/tools/pivot.py ---
 @@ -2,7 +2,6 @@
  
@@ -3904,6 +4318,199 @@ signed-off-by: abhijeet kasurde <akasurde@redhat.com>",Abhijeet Kasurde,2018-01-
                 # local rpm files can't be updated
                 if not is_installed(module, repoq, envra, conf_file, en_repos=en_repos, dis_repos=dis_repos, installroot=installroot):
                     pkgs['install'].append(package)"
+395,ansible,issue,45140,"fix netconf module and plugin issues (#45140)
+
+* fix netconf netconf issues
+
+*  identifier is optional for get_schema api
+*  fix dispatch api mandatory argument check
+*  add save option handling to copy config from target datastore
+   to startup datastore if supported
+*  validate config in check-mode or if validate option set to true
+
+* copy config if check-mode is not enabled",Ganesh Nalawade,2018-09-04 13:11:18+05:18,FALSE,"networking,module,core_review,support:core,support:network,bug,affects_2.8",https://github.com/ansible/ansible/issues/45140,True,Y,Unexpected Control Flow,Unexpected Control Flow,Unexpected Raising,Unexpected Raising,Move the exception handling block,Exception handling block operations,455dfbe73249bc07bcfd6235edcb85e817b603c5,https://github.com/ansible/ansible,ok,23.0,2.0,"[""lib/ansible/modules/network/netconf/netconf_config.py"", ""lib/ansible/plugins/netconf/__init__.py""]","# --- lib/ansible/modules/network/netconf/netconf_config.py ---
+@@ -100,7 +100,8 @@
+     version_added: ""2.7""
+   save:
+     description:
+-      - The C(save) argument instructs the module to save the running-config to the startup-config if changed.
++      - The C(save) argument instructs the module to save the configuration in C(target) datastore to the
++        startup-config if changed and if :startup capability is supported by Netconf server.
+     default: false
+     version_added: ""2.4""
+   backup:
+@@ -275,6 +276,7 @@ def main():
+     confirm_commit = module.params['confirm_commit']
+     confirm = module.params['confirm']
+     validate = module.params['validate']
++    save = module.params['save']
+ 
+     conn = Connection(module._socket_path)
+     capabilities = get_capabilities(module)
+@@ -298,10 +300,10 @@ def main():
+             module.fail_json(msg='neither :candidate nor :writable-running are supported by this netconf server')
+ 
+     # Netconf server capability validation against input options
+-    if module.params['save'] and not supports_startup:
+-        module.fail_json(msg='cannot copy <running/> to <startup/>, while :startup is not supported')
++    if save and not supports_startup:
++        module.fail_json(msg='cannot copy <%s/> to <startup/>, while :startup is not supported' % target)
+ 
+-    if module.params['confirm_commit'] and not operations.get('supports_confirm_commit', False):
++    if confirm_commit and not operations.get('supports_confirm_commit', False):
+         module.fail_json(msg='confirm commit is not supported by Netconf server')
+ 
+     if confirm_commit or (confirm > 0) and not operations.get('supports_confirm_commit', False):
+@@ -329,8 +331,7 @@ def main():
+             before = to_text(response, errors='surrogate_then_replace').strip()
+             result['__backup__'] = before.strip()
+         if validate:
+-            if not module.check_mode:
+-                conn.validate(target)
++            conn.validate(target)
+         if source:
+             if not module.check_mode:
+                 conn.copy(source, target)
+@@ -377,8 +378,10 @@ def main():
+             if sanitized_before != sanitized_after:
+                 result['changed'] = True
+ 
+-            if module._diff:
+-                if result['changed']:
++            if result['changed']:
++                if save and not module.check_mode:
++                    conn.copy_config(target, 'startup')
++                if module._diff:
+                     result['diff'] = {'before': sanitized_before, 'after': sanitized_after}
+ 
+     except ConnectionError as e:
+
+# --- lib/ansible/plugins/netconf/__init__.py ---
+@@ -204,7 +204,7 @@ def dispatch(self, rpc_command=None, source=None, filter=None):
+         :param filter: specifies the portion of the configuration to retrieve (by default entire configuration is retrieved)
+         :return: Returns xml string containing the RPC response received from remote host
+         """"""
+-        if rpc_command:
++        if rpc_command is None:
+             raise ValueError('rpc_command value must be provided')
+         req = fromstring(rpc_command)
+         resp = self.m.dispatch(req, source=source, filter=filter)
+@@ -270,8 +270,6 @@ def get_schema(self, identifier=None, version=None, format=None):
+         :param format: format of the schema to be retrieved, yang is the default
+         :return: Returns xml string containing the RPC response received from remote host
+         """"""
+-        if identifier:
+-            raise ValueError('identifier value must be provided')
+         resp = self.m.get_schema(identifier, version=version, format=format)
+         return resp.data_xml if hasattr(resp, 'data_xml') else resp.xml
+ ","    version_added: ""2.7""
+  save:
+    description:
+      - The C(save) argument instructs the module to save the running-config to the startup-config if changed.
+    default: false
+    version_added: ""2.4""
+  backup:
+    confirm_commit = module.params['confirm_commit']
+    confirm = module.params['confirm']
+    validate = module.params['validate']
+
+    conn = Connection(module._socket_path)
+    capabilities = get_capabilities(module)
+            module.fail_json(msg='neither :candidate nor :writable-running are supported by this netconf server')
+
+    # Netconf server capability validation against input options
+    if module.params['save'] and not supports_startup:
+        module.fail_json(msg='cannot copy <running/> to <startup/>, while :startup is not supported')
+
+    if module.params['confirm_commit'] and not operations.get('supports_confirm_commit', False):
+        module.fail_json(msg='confirm commit is not supported by Netconf server')
+
+    if confirm_commit or (confirm > 0) and not operations.get('supports_confirm_commit', False):
+            before = to_text(response, errors='surrogate_then_replace').strip()
+            result['__backup__'] = before.strip()
+        if validate:
+            if not module.check_mode:
+                conn.validate(target)
+        if source:
+            if not module.check_mode:
+                conn.copy(source, target)
+            if sanitized_before != sanitized_after:
+                result['changed'] = True
+
+            if module._diff:
+                if result['changed']:
+                    result['diff'] = {'before': sanitized_before, 'after': sanitized_after}
+
+    except ConnectionError as e:
+        :param filter: specifies the portion of the configuration to retrieve (by default entire configuration is retrieved)
+        :return: Returns xml string containing the RPC response received from remote host
+        """"""
+        if rpc_command:
+            raise ValueError('rpc_command value must be provided')
+        req = fromstring(rpc_command)
+        resp = self.m.dispatch(req, source=source, filter=filter)
+        :param format: format of the schema to be retrieved, yang is the default
+        :return: Returns xml string containing the RPC response received from remote host
+        """"""
+        if identifier:
+            raise ValueError('identifier value must be provided')
+        resp = self.m.get_schema(identifier, version=version, format=format)
+        return resp.data_xml if hasattr(resp, 'data_xml') else resp.xml
+","    version_added: ""2.7""
+  save:
+    description:
+      - The C(save) argument instructs the module to save the configuration in C(target) datastore to the
+        startup-config if changed and if :startup capability is supported by Netconf server.
+    default: false
+    version_added: ""2.4""
+  backup:
+    confirm_commit = module.params['confirm_commit']
+    confirm = module.params['confirm']
+    validate = module.params['validate']
+    save = module.params['save']
+
+    conn = Connection(module._socket_path)
+    capabilities = get_capabilities(module)
+            module.fail_json(msg='neither :candidate nor :writable-running are supported by this netconf server')
+
+    # Netconf server capability validation against input options
+    if save and not supports_startup:
+        module.fail_json(msg='cannot copy <%s/> to <startup/>, while :startup is not supported' % target)
+
+    if confirm_commit and not operations.get('supports_confirm_commit', False):
+        module.fail_json(msg='confirm commit is not supported by Netconf server')
+
+    if confirm_commit or (confirm > 0) and not operations.get('supports_confirm_commit', False):
+            before = to_text(response, errors='surrogate_then_replace').strip()
+            result['__backup__'] = before.strip()
+        if validate:
+            conn.validate(target)
+        if source:
+            if not module.check_mode:
+                conn.copy(source, target)
+            if sanitized_before != sanitized_after:
+                result['changed'] = True
+
+            if result['changed']:
+                if save and not module.check_mode:
+                    conn.copy_config(target, 'startup')
+                if module._diff:
+                    result['diff'] = {'before': sanitized_before, 'after': sanitized_after}
+
+    except ConnectionError as e:
+        :param filter: specifies the portion of the configuration to retrieve (by default entire configuration is retrieved)
+        :return: Returns xml string containing the RPC response received from remote host
+        """"""
+        if rpc_command is None:
+            raise ValueError('rpc_command value must be provided')
+        req = fromstring(rpc_command)
+        resp = self.m.dispatch(req, source=source, filter=filter)
+        :param format: format of the schema to be retrieved, yang is the default
+        :return: Returns xml string containing the RPC response received from remote host
+        """"""
+        resp = self.m.get_schema(identifier, version=version, format=format)
+        return resp.data_xml if hasattr(resp, 'data_xml') else resp.xml
+"
 402,ansible,issue,56422,azure_rm_securitygroup - fix delete error handling (#56422),James E. King III,2019-05-14 21:30:23-04:00,FALSE,"cloud,azure,module,shipit,automerge,support:community,bug,small_patch,affects_2.9",https://github.com/ansible/ansible/issues/56422,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Missing Exception Type,Unhandled Exception,Move the exception handling block,Exception handling block operations,3170e8b8815f13c4488d7ca9a05e54f405dc78a0,https://github.com/ansible/ansible,ok,3.0,1.0,"[""lib/ansible/modules/cloud/azure/azure_rm_securitygroup.py""]","# --- lib/ansible/modules/cloud/azure/azure_rm_securitygroup.py ---
 @@ -741,7 +741,8 @@ def delete(self):
              poller = self.network_client.network_security_groups.delete(resource_group_name=self.resource_group, network_security_group_name=self.name)
@@ -4982,6 +5589,280 @@ __all__ = ['HashingVectorizer',
 
         else:
             indices_dtype = np.int32"
+450,freqtrade,issue,8344,"merge pull request #8344 from freqtrade/fix/db_concurrent
+
+fix db concurrent problem",Matthias,2023-03-20 18:17:09+01:00,TRUE,Bug,https://github.com/freqtrade/freqtrade/issues/8344,True,Y,Unexpected Application Crash,Unexpected Application Crash,Missing Finally Block,Improper Finally Block Usage,Add a finally mechanism,Improve the Finally Mechanism,56c2aa89bc6a873debd493db8053c025ea6de7f1,https://github.com/freqtrade/freqtrade,ok,50.0,4.0,"[""freqtrade/persistence/models.py"", ""freqtrade/rpc/api_server/deps.py"", ""freqtrade/rpc/telegram.py"", ""tests/rpc/test_rpc_telegram.py""]","# --- freqtrade/persistence/models.py ---
+@@ -2,7 +2,9 @@
+ This module contains the class to persist trades into SQLite
+ """"""
+ import logging
+-from typing import Any, Dict
++import threading
++from contextvars import ContextVar
++from typing import Any, Dict, Final, Optional
+ 
+ from sqlalchemy import create_engine, inspect
+ from sqlalchemy.exc import NoSuchModuleError
+@@ -19,6 +21,22 @@
+ logger = logging.getLogger(__name__)
+ 
+ 
++REQUEST_ID_CTX_KEY: Final[str] = 'request_id'
++_request_id_ctx_var: ContextVar[Optional[str]] = ContextVar(REQUEST_ID_CTX_KEY, default=None)
++
++
++def get_request_or_thread_id() -> Optional[str]:
++    """"""
++    Helper method to get either async context (for fastapi requests), or thread id
++    """"""
++    id = _request_id_ctx_var.get()
++    if id is None:
++        # when not in request context - use thread id
++        id = str(threading.current_thread().ident)
++
++    return id
++
++
+ _SQL_DOCS_URL = 'http://docs.sqlalchemy.org/en/latest/core/engines.html#database-urls'
+ 
+ 
+@@ -53,8 +71,9 @@ def init_db(db_url: str) -> None:
+ 
+     # https://docs.sqlalchemy.org/en/13/orm/contextual.html#thread-local-scope
+     # Scoped sessions proxy requests to the appropriate thread-local session.
+-    # We should use the scoped_session object - not a seperately initialized version
+-    Trade.session = scoped_session(sessionmaker(bind=engine, autoflush=False))
++    # Since we also use fastAPI, we need to make it aware of the request id, too
++    Trade.session = scoped_session(sessionmaker(
++        bind=engine, autoflush=False), scopefunc=get_request_or_thread_id)
+     Order.session = Trade.session
+     PairLock.session = Trade.session
+ 
+
+# --- freqtrade/rpc/api_server/deps.py ---
+@@ -1,9 +1,11 @@
+-from typing import Any, Dict, Iterator, Optional
++from typing import Any, AsyncIterator, Dict, Optional
++from uuid import uuid4
+ 
+ from fastapi import Depends
+ 
+ from freqtrade.enums import RunMode
+ from freqtrade.persistence import Trade
++from freqtrade.persistence.models import _request_id_ctx_var
+ from freqtrade.rpc.rpc import RPC, RPCException
+ 
+ from .webserver import ApiServer
+@@ -15,12 +17,19 @@ def get_rpc_optional() -> Optional[RPC]:
+     return None
+ 
+ 
+-def get_rpc() -> Optional[Iterator[RPC]]:
++async def get_rpc() -> Optional[AsyncIterator[RPC]]:
++
+     _rpc = get_rpc_optional()
+     if _rpc:
++        request_id = str(uuid4())
++        ctx_token = _request_id_ctx_var.set(request_id)
+         Trade.rollback()
+-        yield _rpc
+-        Trade.rollback()
++        try:
++            yield _rpc
++        finally:
++            Trade.session.remove()
++            _request_id_ctx_var.reset(ctx_token)
++
+     else:
+         raise RPCException('Bot is not in the correct state')
+ 
+
+# --- freqtrade/rpc/telegram.py ---
+@@ -83,6 +83,8 @@ def wrapper(self, *args, **kwargs):
+             self._send_msg(str(e))
+         except BaseException:
+             logger.exception('Exception occurred within Telegram module')
++        finally:
++            Trade.session.remove()
+ 
+     return wrapper
+ 
+
+# --- tests/rpc/test_rpc_telegram.py ---
+@@ -674,8 +674,9 @@ def test_monthly_handle(default_conf_usdt, update, ticker, fee, mocker, time_mac
+     assert 'Monthly Profit over the last 6 months</b>:' in msg_mock.call_args_list[0][0][0]
+ 
+ 
+-def test_profit_handle(default_conf_usdt, update, ticker_usdt, ticker_sell_up, fee,
+-                       limit_sell_order_usdt, mocker) -> None:
++def test_telegram_profit_handle(
++        default_conf_usdt, update, ticker_usdt, ticker_sell_up, fee,
++        limit_sell_order_usdt, mocker) -> None:
+     mocker.patch('freqtrade.rpc.rpc.CryptoToFiatConverter._find_price', return_value=1.1)
+     mocker.patch.multiple(
+         EXMS,
+@@ -710,6 +711,7 @@ def test_profit_handle(default_conf_usdt, update, ticker_usdt, ticker_sell_up, f
+     # Update the ticker with a market going up
+     mocker.patch(f'{EXMS}.fetch_ticker', ticker_sell_up)
+     # Simulate fulfilled LIMIT_SELL order for trade
++    trade = Trade.session.scalars(select(Trade)).first()
+     oobj = Order.parse_from_ccxt_object(
+         limit_sell_order_usdt, limit_sell_order_usdt['symbol'], 'sell')
+     trade.orders.append(oobj)","This module contains the class to persist trades into SQLite
+""""""
+import logging
+from typing import Any, Dict
+
+from sqlalchemy import create_engine, inspect
+from sqlalchemy.exc import NoSuchModuleError
+logger = logging.getLogger(__name__)
+
+
+_SQL_DOCS_URL = 'http://docs.sqlalchemy.org/en/latest/core/engines.html#database-urls'
+
+
+
+    # https://docs.sqlalchemy.org/en/13/orm/contextual.html#thread-local-scope
+    # Scoped sessions proxy requests to the appropriate thread-local session.
+    # We should use the scoped_session object - not a seperately initialized version
+    Trade.session = scoped_session(sessionmaker(bind=engine, autoflush=False))
+    Order.session = Trade.session
+    PairLock.session = Trade.session
+
+from typing import Any, Dict, Iterator, Optional
+
+from fastapi import Depends
+
+from freqtrade.enums import RunMode
+from freqtrade.persistence import Trade
+from freqtrade.rpc.rpc import RPC, RPCException
+
+from .webserver import ApiServer
+    return None
+
+
+def get_rpc() -> Optional[Iterator[RPC]]:
+    _rpc = get_rpc_optional()
+    if _rpc:
+        Trade.rollback()
+        yield _rpc
+        Trade.rollback()
+    else:
+        raise RPCException('Bot is not in the correct state')
+
+            self._send_msg(str(e))
+        except BaseException:
+            logger.exception('Exception occurred within Telegram module')
+
+    return wrapper
+
+    assert 'Monthly Profit over the last 6 months</b>:' in msg_mock.call_args_list[0][0][0]
+
+
+def test_profit_handle(default_conf_usdt, update, ticker_usdt, ticker_sell_up, fee,
+                       limit_sell_order_usdt, mocker) -> None:
+    mocker.patch('freqtrade.rpc.rpc.CryptoToFiatConverter._find_price', return_value=1.1)
+    mocker.patch.multiple(
+        EXMS,
+    # Update the ticker with a market going up
+    mocker.patch(f'{EXMS}.fetch_ticker', ticker_sell_up)
+    # Simulate fulfilled LIMIT_SELL order for trade
+    oobj = Order.parse_from_ccxt_object(
+        limit_sell_order_usdt, limit_sell_order_usdt['symbol'], 'sell')
+    trade.orders.append(oobj)","This module contains the class to persist trades into SQLite
+""""""
+import logging
+import threading
+from contextvars import ContextVar
+from typing import Any, Dict, Final, Optional
+
+from sqlalchemy import create_engine, inspect
+from sqlalchemy.exc import NoSuchModuleError
+logger = logging.getLogger(__name__)
+
+
+REQUEST_ID_CTX_KEY: Final[str] = 'request_id'
+_request_id_ctx_var: ContextVar[Optional[str]] = ContextVar(REQUEST_ID_CTX_KEY, default=None)
+
+
+def get_request_or_thread_id() -> Optional[str]:
+    """"""
+    Helper method to get either async context (for fastapi requests), or thread id
+    """"""
+    id = _request_id_ctx_var.get()
+    if id is None:
+        # when not in request context - use thread id
+        id = str(threading.current_thread().ident)
+
+    return id
+
+
+_SQL_DOCS_URL = 'http://docs.sqlalchemy.org/en/latest/core/engines.html#database-urls'
+
+
+
+    # https://docs.sqlalchemy.org/en/13/orm/contextual.html#thread-local-scope
+    # Scoped sessions proxy requests to the appropriate thread-local session.
+    # Since we also use fastAPI, we need to make it aware of the request id, too
+    Trade.session = scoped_session(sessionmaker(
+        bind=engine, autoflush=False), scopefunc=get_request_or_thread_id)
+    Order.session = Trade.session
+    PairLock.session = Trade.session
+
+from typing import Any, AsyncIterator, Dict, Optional
+from uuid import uuid4
+
+from fastapi import Depends
+
+from freqtrade.enums import RunMode
+from freqtrade.persistence import Trade
+from freqtrade.persistence.models import _request_id_ctx_var
+from freqtrade.rpc.rpc import RPC, RPCException
+
+from .webserver import ApiServer
+    return None
+
+
+async def get_rpc() -> Optional[AsyncIterator[RPC]]:
+
+    _rpc = get_rpc_optional()
+    if _rpc:
+        request_id = str(uuid4())
+        ctx_token = _request_id_ctx_var.set(request_id)
+        Trade.rollback()
+        try:
+            yield _rpc
+        finally:
+            Trade.session.remove()
+            _request_id_ctx_var.reset(ctx_token)
+
+    else:
+        raise RPCException('Bot is not in the correct state')
+
+            self._send_msg(str(e))
+        except BaseException:
+            logger.exception('Exception occurred within Telegram module')
+        finally:
+            Trade.session.remove()
+
+    return wrapper
+
+    assert 'Monthly Profit over the last 6 months</b>:' in msg_mock.call_args_list[0][0][0]
+
+
+def test_telegram_profit_handle(
+        default_conf_usdt, update, ticker_usdt, ticker_sell_up, fee,
+        limit_sell_order_usdt, mocker) -> None:
+    mocker.patch('freqtrade.rpc.rpc.CryptoToFiatConverter._find_price', return_value=1.1)
+    mocker.patch.multiple(
+        EXMS,
+    # Update the ticker with a market going up
+    mocker.patch(f'{EXMS}.fetch_ticker', ticker_sell_up)
+    # Simulate fulfilled LIMIT_SELL order for trade
+    trade = Trade.session.scalars(select(Trade)).first()
+    oobj = Order.parse_from_ccxt_object(
+        limit_sell_order_usdt, limit_sell_order_usdt['symbol'], 'sell')
+    trade.orders.append(oobj)"
 456,chatterbot,issue,3,fixed python3 error in twitter api file.,Gunther Cox,2014-09-30 09:12:02-04:00,FALSE,"bug,enhancement",https://github.com/gunthercox/chatterbot/issues/3,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Missing Exception Type,Unhandled Exception,Add a exception handling block,Exception handling block operations,78af387ed554cc202a76549012051f23488a861c,https://github.com/gunthercox/chatterbot,ok,6.0,1.0,"[""twitter_api.py""]","# --- twitter_api.py ---
 @@ -45,11 +45,11 @@ def connect(self):
   
@@ -6805,6 +7686,86 @@ reviewed-by: https://github.com/apps/softwarefactory-project-zuul",softwarefacto
         return res
     except (jinja2.exceptions.UndefinedError, errors.AnsibleUndefinedVariable):
         if fail_on_undefined:"
+625,sqlmap,issue,588,fix for an issue #588,Miroslav Stampar,2014-01-02 10:29:10+01:00,FALSE,"bug,normal,miscellaneous",https://github.com/sqlmapproject/sqlmap/issues/588,True,Y,Unexpected Application Crash,Unexpected Application Crash,Unexpected Raising,Unexpected Raising,Add a exception handling block,Exception handling block operations,854a55166c3a095a7128b0b30d90b94622e6ede5,https://github.com/sqlmapproject/sqlmap,ok,14.0,1.0,"[""lib/utils/api.py""]","# --- lib/utils/api.py ---
+@@ -104,6 +104,7 @@ def init(self):
+ class Task(object):
+     def __init__(self, taskid):
+         self.process = None
++        self.temporary_directory = False
+         self.output_directory = None
+         self.options = None
+         self._original_options = None
+@@ -144,12 +145,23 @@ def reset_options(self):
+         self.options = AttribDict(self._original_options)
+ 
+     def set_output_directory(self):
++        if self.get_option(""oDir""):
++            if os.path.isdir(self.get_option(""oDir"")):
++                self.output_directory = self.get_option(""oDir"")
++            else:
++                try:
++                    os.makedirs(self.get_option(""oDir""))
++                    self.output_directory = self.get_option(""oDir"")
++                except OSError:
++                    pass
++
+         if not self.output_directory or not os.path.isdir(self.output_directory):
+             self.output_directory = tempfile.mkdtemp(prefix=""sqlmapoutput-"")
++            self.temporary_directory = True
+             self.set_option(""oDir"", self.output_directory)
+ 
+     def clean_filesystem(self):
+-        if self.output_directory:
++        if self.output_directory and self.temporary_directory:
+             shutil.rmtree(self.output_directory)
+ 
+     def engine_start(self):","class Task(object):
+    def __init__(self, taskid):
+        self.process = None
+        self.output_directory = None
+        self.options = None
+        self._original_options = None
+        self.options = AttribDict(self._original_options)
+
+    def set_output_directory(self):
+        if not self.output_directory or not os.path.isdir(self.output_directory):
+            self.output_directory = tempfile.mkdtemp(prefix=""sqlmapoutput-"")
+            self.set_option(""oDir"", self.output_directory)
+
+    def clean_filesystem(self):
+        if self.output_directory:
+            shutil.rmtree(self.output_directory)
+
+    def engine_start(self):","class Task(object):
+    def __init__(self, taskid):
+        self.process = None
+        self.temporary_directory = False
+        self.output_directory = None
+        self.options = None
+        self._original_options = None
+        self.options = AttribDict(self._original_options)
+
+    def set_output_directory(self):
+        if self.get_option(""oDir""):
+            if os.path.isdir(self.get_option(""oDir"")):
+                self.output_directory = self.get_option(""oDir"")
+            else:
+                try:
+                    os.makedirs(self.get_option(""oDir""))
+                    self.output_directory = self.get_option(""oDir"")
+                except OSError:
+                    pass
+
+        if not self.output_directory or not os.path.isdir(self.output_directory):
+            self.output_directory = tempfile.mkdtemp(prefix=""sqlmapoutput-"")
+            self.temporary_directory = True
+            self.set_option(""oDir"", self.output_directory)
+
+    def clean_filesystem(self):
+        if self.output_directory and self.temporary_directory:
+            shutil.rmtree(self.output_directory)
+
+    def engine_start(self):"
 643,gamestonkterminal,issue,3302,"updated check for new user (#3302)
 
 * updated check for new user
@@ -7578,6 +8539,62 @@ fixes #12933",James Cammarata,2015-10-28 14:00:03-04:00,FALSE,bug,https://github
                     for host in hosts_left:
                         iterator.add_tasks(host, all_blocks[host])
 "
+671,ansible,issue,39472,"fixes issue 39472: (#40341)
+
+with python 3.6 spwd.getspnam returns permissionerror instead of
+keyerror if user does not have privileges",Artem Goncharov,2018-05-17 23:22:40+02:00,FALSE,"python3,module,support:core,affects_2.5,bug",https://github.com/ansible/ansible/issues/39472,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Python Version Compatibility Issue ,Python Version Compatibility Issue ,Add a exception handling block,Exception handling block operations,db786b846f347b2dbadf1794346e6949767788b9,https://github.com/ansible/ansible,ok,11.0,2.0,"[""changelogs/fragments/py36-spwd.yaml"", ""lib/ansible/modules/system/user.py""]","# --- lib/ansible/modules/system/user.py ---
+@@ -236,6 +236,7 @@
+ 
+ '''
+ 
++import errno
+ import grp
+ import os
+ import platform
+@@ -646,6 +647,13 @@ def user_password(self):
+                 return passwd, expires
+             except KeyError:
+                 return passwd, expires
++            except OSError as e:
++                # Python 3.6 raises PermissionError instead of KeyError
++                # Due to absence of PermissionError in python2.7 need to check
++                # errno
++                if e.errno in (errno.EACCES, errno.EPERM):
++                    return passwd, expires
++                raise
+ 
+         if not self.user_exists():
+             return passwd, expires","
+'''
+
+import grp
+import os
+import platform
+                return passwd, expires
+            except KeyError:
+                return passwd, expires
+
+        if not self.user_exists():
+            return passwd, expires","
+'''
+
+import errno
+import grp
+import os
+import platform
+                return passwd, expires
+            except KeyError:
+                return passwd, expires
+            except OSError as e:
+                # Python 3.6 raises PermissionError instead of KeyError
+                # Due to absence of PermissionError in python2.7 need to check
+                # errno
+                if e.errno in (errno.EACCES, errno.EPERM):
+                    return passwd, expires
+                raise
+
+        if not self.user_exists():
+            return passwd, expires"
 702,ansible,issue,61067,fixes an issue where config sync with the module fails if there are sync failures on a different device group than the one being synced (#61067),Wojciech Wypior,2019-08-22 04:50:28+01:00,FALSE,"networking,module,shipit,owner_pr,support:certified,f5,bug,affects_2.9",https://github.com/ansible/ansible/issues/61067,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Missing Exception Type,Unhandled Exception,Add a exception handling block,Exception handling block operations,3fa7423e8e6a3afcfd9b859d0952f7612b66b33a,https://github.com/ansible/ansible,ok,7.0,1.0,"[""lib/ansible/modules/network/f5/bigip_configsync_action.py""]","# --- lib/ansible/modules/network/f5/bigip_configsync_action.py ---
 @@ -352,7 +352,12 @@ def _get_status_from_resource(self):
      def _get_details_from_resource(self):
@@ -7675,6 +8692,309 @@ fixes #12933",James Cammarata,2015-10-28 14:00:03-04:00,FALSE,bug,https://github
     finally:
         f.close()
     return nt_swapmeminfo(total, used, free, percent, sin, sout)"
+721,spyder,issue,1322,merge from 2.2 (fix issue 1322),Carlos Cordoba,2013-10-02 21:02:56-05:00,TRUE,"type:Bug,1 star",https://github.com/spyder-ide/spyder/issues/1322,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Import Error,Import-Related Exception,Add a Swallowing Exception,EH Anti-Patterns,e06b9c225577f7fc5767874073427e9e684f35f7,https://github.com/spyder-ide/spyder,ok,89.0,1.0,"[""spyderlib/scientific_startup.py""]","# --- spyderlib/scientific_startup.py ---
+@@ -25,21 +25,51 @@ def exec_print(string="""", end_space=False):
+         else:
+             exec(""print('"" + string + ""')"")
+ 
+-# Pollute the namespace but also provide MATLAB-like experience:
+-from pylab import *  #analysis:ignore
++has_numpy = True
++has_scipy = True
++has_matplotlib = True
+ 
+-# Enable Matplotlib's interactive mode:
+-ion()
++#==============================================================================
++# Pollute the namespace but also provide MATLAB-like experience
++#==============================================================================
++try:
++    from pylab import *  #analysis:ignore
++    # Enable Matplotlib's interactive mode:
++    ion()
++except ImportError:
++    pass
+ 
+ # Import modules following official guidelines:
+-import numpy as np
+-import scipy as sp
+-import matplotlib as mpl
+-import matplotlib.pyplot as plt  #analysis:ignore
++try:
++    import numpy as np
++except ImportError:
++    has_numpy = False
++
++try:
++    import scipy as sp
++except ImportError:
++    has_scipy = False
++
++try:
++    import matplotlib as mpl
++    import matplotlib.pyplot as plt  #analysis:ignore
++except ImportError:
++    has_matplotlib = False
++
++#==============================================================================
++# Print what modules have been imported
++#==============================================================================
++imports = """"
++if has_numpy:
++    imports += ""Imported NumPy %s"" % np.__version__
++if has_scipy:
++    imports += "", SciPy %s"" % sp.__version__
++if has_matplotlib:
++    imports += "", Matplotlib %s"" % mpl.__version__
+ 
+ exec_print("""")
+-exec_print(""Imported NumPy %s, SciPy %s, Matplotlib %s"" %\
+-      (np.__version__, sp.__version__, mpl.__version__), end_space=True)
++if imports:
++    exec_print(imports)
+ 
+ import os
+ if os.environ.get('QT_API') != 'pyside':
+@@ -52,34 +82,46 @@ def exec_print(string="""", end_space=False):
+                                            guiqwt.__version__))
+     except ImportError:
+         exec_print()
+-else:
+-    exec_print()
+ 
++#==============================================================================
++# Add help about the ""scientific"" command
++#==============================================================================
+ def setscientific():
+     """"""Set 'scientific' in __builtin__""""""
+-    infos = """"""\
++    infos = """"
++    
++    if has_numpy:
++        infos += """"""
+ This is a standard Python interpreter with preloaded tools for scientific 
+-computing and visualization:
++computing and visualization. It tries to import the following modules:
++
++>>> import numpy as np  # NumPy (multidimensional arrays, linear algebra, ...)""""""
+ 
+->>> import numpy as np  # NumPy (multidimensional arrays, linear algebra, ...)
+->>> import scipy as sp  # SciPy (signal and image processing library)
++    if has_scipy:
++        infos += """"""
++>>> import scipy as sp  # SciPy (signal and image processing library)""""""
+ 
++    if has_matplotlib:
++        infos += """"""
+ >>> import matplotlib as mpl         # Matplotlib (2D/3D plotting library)
+ >>> import matplotlib.pyplot as plt  # Matplotlib's pyplot: MATLAB-like syntax
+ >>> from pylab import *              # Matplotlib's pylab interface
+->>> ion()                            # Turned on Matplotlib's interactive mode
+-""""""
++>>> ion()                            # Turned on Matplotlib's interactive mode""""""
++    
+     try:
+         import guiqwt  #analysis:ignore
+         infos += """"""
+ >>> import guidata  # GUI generation for easy dataset editing and display
+ 
+ >>> import guiqwt                 # Efficient 2D data-plotting features
+ >>> import guiqwt.pyplot as plt_  # guiqwt's pyplot: MATLAB-like syntax
+->>> plt_.ion()                    # Turned on guiqwt's interactive mode
+-""""""
++>>> plt_.ion()                    # Turned on guiqwt's interactive mode""""""
+     except ImportError:
+         pass
++    
++    if has_numpy:
++        infos += ""\n""
++
+     infos += """"""
+ Within Spyder, this interpreter also provides:
+     * special commands (e.g. %ls, %pwd, %clear)
+@@ -95,8 +137,11 @@ def setscientific():
+     from site import _Printer
+     builtins.scientific = _Printer(""scientific"", infos)
+ 
++
+ setscientific()
+ exec_print('Type ""scientific"" for more details.')
+ 
+-# Clean up the workspace
+-del setscientific, exec_print
++#==============================================================================
++# Delete temp vars
++#==============================================================================
++del setscientific, has_numpy, has_scipy, has_matplotlib, imports, exec_print","        else:
+            exec(""print('"" + string + ""')"")
+
+# Pollute the namespace but also provide MATLAB-like experience:
+from pylab import *  #analysis:ignore
+
+# Enable Matplotlib's interactive mode:
+ion()
+
+# Import modules following official guidelines:
+import numpy as np
+import scipy as sp
+import matplotlib as mpl
+import matplotlib.pyplot as plt  #analysis:ignore
+
+exec_print("""")
+exec_print(""Imported NumPy %s, SciPy %s, Matplotlib %s"" %\
+      (np.__version__, sp.__version__, mpl.__version__), end_space=True)
+
+import os
+if os.environ.get('QT_API') != 'pyside':
+                                           guiqwt.__version__))
+    except ImportError:
+        exec_print()
+else:
+    exec_print()
+
+def setscientific():
+    """"""Set 'scientific' in __builtin__""""""
+    infos = """"""\
+This is a standard Python interpreter with preloaded tools for scientific 
+computing and visualization:
+
+>>> import numpy as np  # NumPy (multidimensional arrays, linear algebra, ...)
+>>> import scipy as sp  # SciPy (signal and image processing library)
+
+>>> import matplotlib as mpl         # Matplotlib (2D/3D plotting library)
+>>> import matplotlib.pyplot as plt  # Matplotlib's pyplot: MATLAB-like syntax
+>>> from pylab import *              # Matplotlib's pylab interface
+>>> ion()                            # Turned on Matplotlib's interactive mode
+""""""
+    try:
+        import guiqwt  #analysis:ignore
+        infos += """"""
+>>> import guidata  # GUI generation for easy dataset editing and display
+
+>>> import guiqwt                 # Efficient 2D data-plotting features
+>>> import guiqwt.pyplot as plt_  # guiqwt's pyplot: MATLAB-like syntax
+>>> plt_.ion()                    # Turned on guiqwt's interactive mode
+""""""
+    except ImportError:
+        pass
+    infos += """"""
+Within Spyder, this interpreter also provides:
+    * special commands (e.g. %ls, %pwd, %clear)
+    from site import _Printer
+    builtins.scientific = _Printer(""scientific"", infos)
+
+setscientific()
+exec_print('Type ""scientific"" for more details.')
+
+# Clean up the workspace
+del setscientific, exec_print","        else:
+            exec(""print('"" + string + ""')"")
+
+has_numpy = True
+has_scipy = True
+has_matplotlib = True
+
+#==============================================================================
+# Pollute the namespace but also provide MATLAB-like experience
+#==============================================================================
+try:
+    from pylab import *  #analysis:ignore
+    # Enable Matplotlib's interactive mode:
+    ion()
+except ImportError:
+    pass
+
+# Import modules following official guidelines:
+try:
+    import numpy as np
+except ImportError:
+    has_numpy = False
+
+try:
+    import scipy as sp
+except ImportError:
+    has_scipy = False
+
+try:
+    import matplotlib as mpl
+    import matplotlib.pyplot as plt  #analysis:ignore
+except ImportError:
+    has_matplotlib = False
+
+#==============================================================================
+# Print what modules have been imported
+#==============================================================================
+imports = """"
+if has_numpy:
+    imports += ""Imported NumPy %s"" % np.__version__
+if has_scipy:
+    imports += "", SciPy %s"" % sp.__version__
+if has_matplotlib:
+    imports += "", Matplotlib %s"" % mpl.__version__
+
+exec_print("""")
+if imports:
+    exec_print(imports)
+
+import os
+if os.environ.get('QT_API') != 'pyside':
+                                           guiqwt.__version__))
+    except ImportError:
+        exec_print()
+
+#==============================================================================
+# Add help about the ""scientific"" command
+#==============================================================================
+def setscientific():
+    """"""Set 'scientific' in __builtin__""""""
+    infos = """"
+    
+    if has_numpy:
+        infos += """"""
+This is a standard Python interpreter with preloaded tools for scientific 
+computing and visualization. It tries to import the following modules:
+
+>>> import numpy as np  # NumPy (multidimensional arrays, linear algebra, ...)""""""
+
+    if has_scipy:
+        infos += """"""
+>>> import scipy as sp  # SciPy (signal and image processing library)""""""
+
+    if has_matplotlib:
+        infos += """"""
+>>> import matplotlib as mpl         # Matplotlib (2D/3D plotting library)
+>>> import matplotlib.pyplot as plt  # Matplotlib's pyplot: MATLAB-like syntax
+>>> from pylab import *              # Matplotlib's pylab interface
+>>> ion()                            # Turned on Matplotlib's interactive mode""""""
+    
+    try:
+        import guiqwt  #analysis:ignore
+        infos += """"""
+>>> import guidata  # GUI generation for easy dataset editing and display
+
+>>> import guiqwt                 # Efficient 2D data-plotting features
+>>> import guiqwt.pyplot as plt_  # guiqwt's pyplot: MATLAB-like syntax
+>>> plt_.ion()                    # Turned on guiqwt's interactive mode""""""
+    except ImportError:
+        pass
+    
+    if has_numpy:
+        infos += ""\n""
+
+    infos += """"""
+Within Spyder, this interpreter also provides:
+    * special commands (e.g. %ls, %pwd, %clear)
+    from site import _Printer
+    builtins.scientific = _Printer(""scientific"", infos)
+
+
+setscientific()
+exec_print('Type ""scientific"" for more details.')
+
+#==============================================================================
+# Delete temp vars
+#==============================================================================
+del setscientific, has_numpy, has_scipy, has_matplotlib, imports, exec_print"
 745,openbbterminal,issue,3238,"fixes issues with the oss menu (#3238)
 
 * added docs and added auto suggest for country
@@ -9324,6 +10644,193 @@ fixes #4116.",Pekka Klärck,2021-10-14 18:46:07+03:00,FALSE,"bug,priority: low",
 
         # send the commands in sequence.
         # we  write to all the open sockets for each node first,"
+959,celery,issue,4746,add test for resultset that includes a deliberate error (#4746),Derek Harland,2018-08-07 16:55:50+12:00,FALSE,"PR Type: Bugfix,Category: Results Backend",https://github.com/celery/celery/issues/4746,True,Y,Unexpected Application Crash,Unexpected Application Crash,Incorrect Re-raising of Exceptions ,Incorrect Re-raising of Exceptions ,Add a raise condition,Improve raising conditions,b472fbccd082c4f2137d4ac40d9e7061ffaf41f7,https://github.com/celery/celery,ok,24.0,3.0,"[""celery/result.py"", ""t/integration/tasks.py"", ""t/integration/test_canvas.py""]","# --- celery/result.py ---
+@@ -497,7 +497,6 @@ class ResultSet(ResultBase):
+ 
+     def __init__(self, results, app=None, ready_barrier=None, **kwargs):
+         self._app = app
+-        self._cache = None
+         self.results = results
+         self.on_ready = promise(args=(self,))
+         self._on_full = ready_barrier or barrier(results)
+@@ -516,7 +515,6 @@ def add(self, result):
+ 
+     def _on_ready(self):
+         if self.backend.is_async:
+-            self._cache = [r.get() for r in self.results]
+             self.on_ready()
+ 
+     def remove(self, result):
+@@ -662,8 +660,6 @@ def get(self, timeout=None, propagate=True, interval=0.5,
+         in addition it uses :meth:`join_native` if available for the
+         current result backend.
+         """"""
+-        if self._cache is not None:
+-            return self._cache
+         return (self.join_native if self.supports_native_join else self.join)(
+             timeout=timeout, propagate=propagate,
+             interval=interval, callback=callback, no_ack=no_ack,
+
+# --- t/integration/tasks.py ---
+@@ -23,6 +23,12 @@ def add(x, y):
+     return x + y
+ 
+ 
++@shared_task
++def raise_error():
++    """"""Deliberately raise an error.""""""
++    raise ValueError(""deliberate error"")
++
++
+ @shared_task(ignore_result=True)
+ def add_ignore_result(x, y):
+     """"""Add two numbers.""""""
+
+# --- t/integration/test_canvas.py ---
+@@ -12,8 +12,8 @@
+ from .tasks import (add, add_chord_to_chord, add_replaced, add_to_all,
+                     add_to_all_to_chord, build_chain_inside_task, chord_error,
+                     collect_ids, delayed_sum, delayed_sum_with_soft_guard,
+-                    fail, identity, ids, print_unicode, redis_echo,
+-                    second_order_replace1, tsum)
++                    fail, identity, ids, print_unicode, raise_error,
++                    redis_echo, second_order_replace1, tsum)
+ 
+ TIMEOUT = 120
+ 
+@@ -213,6 +213,16 @@ def test_result_set(self, manager):
+         rs = ResultSet([add.delay(1, 1), add.delay(2, 2)])
+         assert rs.get(timeout=TIMEOUT) == [2, 4]
+ 
++    @flaky
++    def test_result_set_error(self, manager):
++        assert manager.inspect().ping()
++
++        rs = ResultSet([raise_error.delay(), add.delay(1, 1)])
++        rs.get(timeout=TIMEOUT, propagate=False)
++
++        assert rs.results[0].failed()
++        assert rs.results[1].successful()
++
+ 
+ class test_group:
+ ","
+    def __init__(self, results, app=None, ready_barrier=None, **kwargs):
+        self._app = app
+        self._cache = None
+        self.results = results
+        self.on_ready = promise(args=(self,))
+        self._on_full = ready_barrier or barrier(results)
+
+    def _on_ready(self):
+        if self.backend.is_async:
+            self._cache = [r.get() for r in self.results]
+            self.on_ready()
+
+    def remove(self, result):
+        in addition it uses :meth:`join_native` if available for the
+        current result backend.
+        """"""
+        if self._cache is not None:
+            return self._cache
+        return (self.join_native if self.supports_native_join else self.join)(
+            timeout=timeout, propagate=propagate,
+            interval=interval, callback=callback, no_ack=no_ack,
+    return x + y
+
+
+@shared_task(ignore_result=True)
+def add_ignore_result(x, y):
+    """"""Add two numbers.""""""
+from .tasks import (add, add_chord_to_chord, add_replaced, add_to_all,
+                    add_to_all_to_chord, build_chain_inside_task, chord_error,
+                    collect_ids, delayed_sum, delayed_sum_with_soft_guard,
+                    fail, identity, ids, print_unicode, redis_echo,
+                    second_order_replace1, tsum)
+
+TIMEOUT = 120
+
+        rs = ResultSet([add.delay(1, 1), add.delay(2, 2)])
+        assert rs.get(timeout=TIMEOUT) == [2, 4]
+
+
+class test_group:
+","
+    def __init__(self, results, app=None, ready_barrier=None, **kwargs):
+        self._app = app
+        self.results = results
+        self.on_ready = promise(args=(self,))
+        self._on_full = ready_barrier or barrier(results)
+
+    def _on_ready(self):
+        if self.backend.is_async:
+            self.on_ready()
+
+    def remove(self, result):
+        in addition it uses :meth:`join_native` if available for the
+        current result backend.
+        """"""
+        return (self.join_native if self.supports_native_join else self.join)(
+            timeout=timeout, propagate=propagate,
+            interval=interval, callback=callback, no_ack=no_ack,
+    return x + y
+
+
+@shared_task
+def raise_error():
+    """"""Deliberately raise an error.""""""
+    raise ValueError(""deliberate error"")
+
+
+@shared_task(ignore_result=True)
+def add_ignore_result(x, y):
+    """"""Add two numbers.""""""
+from .tasks import (add, add_chord_to_chord, add_replaced, add_to_all,
+                    add_to_all_to_chord, build_chain_inside_task, chord_error,
+                    collect_ids, delayed_sum, delayed_sum_with_soft_guard,
+                    fail, identity, ids, print_unicode, raise_error,
+                    redis_echo, second_order_replace1, tsum)
+
+TIMEOUT = 120
+
+        rs = ResultSet([add.delay(1, 1), add.delay(2, 2)])
+        assert rs.get(timeout=TIMEOUT) == [2, 4]
+
+    @flaky
+    def test_result_set_error(self, manager):
+        assert manager.inspect().ping()
+
+        rs = ResultSet([raise_error.delay(), add.delay(1, 1)])
+        rs.get(timeout=TIMEOUT, propagate=False)
+
+        assert rs.results[0].failed()
+        assert rs.results[1].successful()
+
+
+class test_group:
+"
+1000,requests,issue,496,fixes issues #496 by having response.ok catch all requests exceptions.,Steve Pulec,2012-03-18 23:06:42-03:00,FALSE,"Bug,Contributor Friendly",https://github.com/psf/requests/issues/496,True,Y,Incorrect Error Recovery,Incorrect Error Recovery,Wrong Exception Type,Wrong Exception Type,Change to apropriated exception type,Exception type operations,3c2f52d6813f181fc53b01f67ca25ef1fae0f321,https://github.com/psf/requests,ok,2.0,1.0,"[""requests/models.py""]","# --- requests/models.py ---
+@@ -660,7 +660,7 @@ def __nonzero__(self):
+     def ok(self):
+         try:
+             self.raise_for_status()
+-        except HTTPError:
++        except RequestException:
+             return False
+         return True
+ ","    def ok(self):
+        try:
+            self.raise_for_status()
+        except HTTPError:
+            return False
+        return True
+","    def ok(self):
+        try:
+            self.raise_for_status()
+        except RequestException:
+            return False
+        return True
+"
 1002,datasette,issue,597,"fix for /foo v.s. /foo-bar issue, closes #597
 
 pull request #599",Simon Willison,2019-10-18 15:51:07-07:00,FALSE,bug,https://github.com/simonw/datasette/issues/597,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Missing Exception Raising Condition,Missing Exception Raising Condition,Add a raise condition,Improve raising conditions,b647b5efc29300f715ba656e41b0591f342938e1,https://github.com/simonw/datasette,ok,41.0,3.0,"[""datasette/views/base.py"", ""tests/fixtures.py"", ""tests/test_api.py""]","# --- datasette/views/base.py ---
@@ -10988,6 +12495,64 @@ see https://github.com/ansible/ansible/issues/13453 for more details.",Yannig Pe
                 result[self._task.args['var']] = results
         else:
             result['msg'] = 'here we are'"
+1152,jax,issue,3877,"fix vmap error, fixes #3877 (#3879)",Matthew Johnson,2020-07-27 21:51:12-07:00,FALSE,bug,https://github.com/google/jax/issues/3877,True,Y,Unexpected Control Flow,Unexpected Control Flow,Incorrect Re-raising of Exceptions ,Incorrect Re-raising of Exceptions ,Change the raise type,Improve raising conditions,616d63b19ae08c6d58f1de8d7c41fe78ebded157,https://github.com/google/jax,ok,6.0,1.0,"[""jax/api.py""]","# --- jax/api.py ---
+@@ -907,7 +907,7 @@ def _mapped_axis_size(tree, vals, dims, name):
+     # TODO(mattjj,phawkins): add a way to inspect pytree kind more directly
+     if tree == tree_flatten((core.unit,) * tree.num_leaves)[1]:
+       lines1 = [""arg {} has shape {} and axis {} is to be mapped""
+-                .format(i, x.shape, d) for i, (x, d) in enumerate(zip(vals, dims))]
++                .format(i, np.shape(x), d) for i, (x, d) in enumerate(zip(vals, dims))]
+       sizes = collections.defaultdict(list)
+       for i, (x, d) in enumerate(zip(vals, dims)):
+         if d is not None:
+@@ -919,11 +919,11 @@ def _mapped_axis_size(tree, vals, dims, name):
+                   ""axes"" if len(idxs) > 1 else ""an axis"",
+                   size)
+                 for size, idxs in sizes.items()]
+-      raise ValueError(msg.format(""\n"".join(lines1 + [""so""] + lines2))) from e
++      raise ValueError(msg.format(""\n"".join(lines1 + [""so""] + lines2))) from None
+     else:
+       sizes = [x.shape[d] if d is not None else None for x, d in zip(vals, dims)]
+       sizes = tree_unflatten(tree, sizes)
+-      raise ValueError(msg.format(""the tree of axis sizes is:\n{}"".format(sizes))) from e
++      raise ValueError(msg.format(""the tree of axis sizes is:\n{}"".format(sizes))) from None
+ 
+ def pmap(fun: Callable, axis_name: Optional[AxisName] = None, *, in_axes=0,
+          static_broadcasted_argnums: Union[int, Iterable[int]] = (),","    # TODO(mattjj,phawkins): add a way to inspect pytree kind more directly
+    if tree == tree_flatten((core.unit,) * tree.num_leaves)[1]:
+      lines1 = [""arg {} has shape {} and axis {} is to be mapped""
+                .format(i, x.shape, d) for i, (x, d) in enumerate(zip(vals, dims))]
+      sizes = collections.defaultdict(list)
+      for i, (x, d) in enumerate(zip(vals, dims)):
+        if d is not None:
+                  ""axes"" if len(idxs) > 1 else ""an axis"",
+                  size)
+                for size, idxs in sizes.items()]
+      raise ValueError(msg.format(""\n"".join(lines1 + [""so""] + lines2))) from e
+    else:
+      sizes = [x.shape[d] if d is not None else None for x, d in zip(vals, dims)]
+      sizes = tree_unflatten(tree, sizes)
+      raise ValueError(msg.format(""the tree of axis sizes is:\n{}"".format(sizes))) from e
+
+def pmap(fun: Callable, axis_name: Optional[AxisName] = None, *, in_axes=0,
+         static_broadcasted_argnums: Union[int, Iterable[int]] = (),","    # TODO(mattjj,phawkins): add a way to inspect pytree kind more directly
+    if tree == tree_flatten((core.unit,) * tree.num_leaves)[1]:
+      lines1 = [""arg {} has shape {} and axis {} is to be mapped""
+                .format(i, np.shape(x), d) for i, (x, d) in enumerate(zip(vals, dims))]
+      sizes = collections.defaultdict(list)
+      for i, (x, d) in enumerate(zip(vals, dims)):
+        if d is not None:
+                  ""axes"" if len(idxs) > 1 else ""an axis"",
+                  size)
+                for size, idxs in sizes.items()]
+      raise ValueError(msg.format(""\n"".join(lines1 + [""so""] + lines2))) from None
+    else:
+      sizes = [x.shape[d] if d is not None else None for x, d in zip(vals, dims)]
+      sizes = tree_unflatten(tree, sizes)
+      raise ValueError(msg.format(""the tree of axis sizes is:\n{}"".format(sizes))) from None
+
+def pmap(fun: Callable, axis_name: Optional[AxisName] = None, *, in_axes=0,
+         static_broadcasted_argnums: Union[int, Iterable[int]] = (),"
 1158,streamlit,issue,554,"fix useless stack trace from bugs like #554. (#1433)
 
 the old code tried to work around a tornado issue where exceptions were
@@ -11902,6 +13467,97 @@ solve issue ""qrun tra model error (#1062)""
         obj = copy.copy(self)  # shallow copy
         # NOTE: Seriable will disable copy `self._data` so we manually assign them here
         obj._data = self._data  # reference (no copy)"
+1244,pandas,issue,1352,bug: fix multiindex partial slicing bug in .ix close #1352,Wes McKinney,2012-06-03 11:53:57-04:00,FALSE,Bug,https://github.com/pandas-dev/pandas/issues/1352,True,Y,Incorrect Error Recovery,Incorrect Error Recovery,Wrong Exception Type,Wrong Exception Type,Change to apropriated exception type,Exception type operations,911fec2bb2081887ef4396a1993f2ea4ee9c9f0a,https://github.com/pandas-dev/pandas,ok,24.0,3.0,"[""RELEASE.rst"", ""pandas/core/indexing.py"", ""pandas/tests/test_multilevel.py""]","# --- pandas/core/indexing.py ---
+@@ -168,11 +168,13 @@ def _getitem_lowerdim(self, tup):
+             except TypeError:
+                 # slices are unhashable
+                 pass
+-            except Exception:
++            except Exception, e1:
+                 if isinstance(tup[0], slice):
+                     raise IndexingError
+-                if tup[0] not in ax0: # and tup[0] not in ax0.levels[0]:
+-                    raise
++                try:
++                    loc = ax0.get_loc(tup[0])
++                except KeyError:
++                    raise e1
+ 
+         # to avoid wasted computation
+         # df.ix[d1:d2, 0] -> columns first (True)
+
+# --- pandas/tests/test_multilevel.py ---
+@@ -492,6 +492,21 @@ def test_fancy_slice_partial(self):
+         expected = self.ymd[(lev >= 1) & (lev <= 3)]
+         assert_frame_equal(result, expected)
+ 
++    def test_getitem_partial_column_select(self):
++        idx = MultiIndex(labels=[[0,0,0],[0,1,1],[1,0,1]],
++                         levels=[['a','b'],['x','y'],['p','q']])
++        df = DataFrame(np.random.rand(3,2),index=idx)
++
++        result = df.ix[('a', 'y'), :]
++        expected = df.ix[('a', 'y')]
++        assert_frame_equal(result, expected)
++
++        result = df.ix[('a', 'y'), [1, 0]]
++        expected = df.ix[('a', 'y')][[1, 0]]
++        assert_frame_equal(result, expected)
++
++        self.assertRaises(KeyError, df.ix.__getitem__, (('a', 'foo'), :))
++
+     def test_sortlevel(self):
+         df = self.frame.copy()
+         df.index = np.arange(len(df))","            except TypeError:
+                # slices are unhashable
+                pass
+            except Exception:
+                if isinstance(tup[0], slice):
+                    raise IndexingError
+                if tup[0] not in ax0: # and tup[0] not in ax0.levels[0]:
+                    raise
+
+        # to avoid wasted computation
+        # df.ix[d1:d2, 0] -> columns first (True)
+        expected = self.ymd[(lev >= 1) & (lev <= 3)]
+        assert_frame_equal(result, expected)
+
+    def test_sortlevel(self):
+        df = self.frame.copy()
+        df.index = np.arange(len(df))","            except TypeError:
+                # slices are unhashable
+                pass
+            except Exception, e1:
+                if isinstance(tup[0], slice):
+                    raise IndexingError
+                try:
+                    loc = ax0.get_loc(tup[0])
+                except KeyError:
+                    raise e1
+
+        # to avoid wasted computation
+        # df.ix[d1:d2, 0] -> columns first (True)
+        expected = self.ymd[(lev >= 1) & (lev <= 3)]
+        assert_frame_equal(result, expected)
+
+    def test_getitem_partial_column_select(self):
+        idx = MultiIndex(labels=[[0,0,0],[0,1,1],[1,0,1]],
+                         levels=[['a','b'],['x','y'],['p','q']])
+        df = DataFrame(np.random.rand(3,2),index=idx)
+
+        result = df.ix[('a', 'y'), :]
+        expected = df.ix[('a', 'y')]
+        assert_frame_equal(result, expected)
+
+        result = df.ix[('a', 'y'), [1, 0]]
+        expected = df.ix[('a', 'y')][[1, 0]]
+        assert_frame_equal(result, expected)
+
+        self.assertRaises(KeyError, df.ix.__getitem__, (('a', 'foo'), :))
+
+    def test_sortlevel(self):
+        df = self.frame.copy()
+        df.index = np.arange(len(df))"
 1434,ansible,issue,20097,"previous fix to this failed to account for open_url returning a filehandle (#20097)
 
 * previous fix to this failed to account for open_url returning a filehandle
@@ -13910,6 +15566,54 @@ class UtilTest(unittest.TestCase):
                 'See https://bugs.python.org/issue24658'
             )
             self.assertEquals(str(e.value), error_msg)"
+1571,django-rest-framework,issue,1712,fix #1712 (issue when django-guardian is installed but not configured/used),Xavier Ordoquy,2014-07-28 07:37:30+02:00,FALSE,Bug,https://github.com/encode/django-rest-framework/issues/1712,True,Y,Incorrect Error Recovery,Incorrect Error Recovery,Import Error,Import-Related Exception,Add a Swallowing Exception,EH Anti-Patterns,fe048dc4fbf064b11d7247061c931bb1038cc774,https://github.com/encode/django-rest-framework,ok,15.0,1.0,"[""rest_framework/compat.py""]","# --- rest_framework/compat.py ---
+@@ -48,12 +48,15 @@
+ except ImportError:
+     django_filters = None
+ 
+-# guardian is optional
+-try:
+-    import guardian
+-    import guardian.shortcuts  # Fixes #1624
+-except ImportError:
+-    guardian = None
++# Django-guardian is optional. Import only if guardian is in INSTALLED_APPS
++# Fixes (#1712). We keep the try/except for the test suite.
++guardian = None
++if 'guardian' in settings.INSTALLED_APPS:
++    try:
++        import guardian
++        import guardian.shortcuts  # Fixes #1624
++    except ImportError:
++        pass
+ 
+ 
+ # cStringIO only if it's available, otherwise StringIO","except ImportError:
+    django_filters = None
+
+# guardian is optional
+try:
+    import guardian
+    import guardian.shortcuts  # Fixes #1624
+except ImportError:
+    guardian = None
+
+
+# cStringIO only if it's available, otherwise StringIO","except ImportError:
+    django_filters = None
+
+# Django-guardian is optional. Import only if guardian is in INSTALLED_APPS
+# Fixes (#1712). We keep the try/except for the test suite.
+guardian = None
+if 'guardian' in settings.INSTALLED_APPS:
+    try:
+        import guardian
+        import guardian.shortcuts  # Fixes #1624
+    except ImportError:
+        pass
+
+
+# cStringIO only if it's available, otherwise StringIO"
 1591,flair,issue,233,gh-233: fix error in sentence creation with too many whitespaces,aakbik,2018-11-22 10:27:01+01:00,FALSE,bug,https://github.com/flairnlp/flair/issues/233,True,Y,Incorrect Error Recovery,Incorrect Error Recovery,Incorrect Handling Action,Incorrect Handling Action,Remove the exception handling block,Exception handling block operations,239cd8c1c16cddc9c9dbbd375e2895b1a17e3ed9,https://github.com/flairnlp/flair,ok,49.0,2.0,"[""flair/data.py"", ""tests/test_data.py""]","# --- flair/data.py ---
 @@ -323,17 +323,22 @@ def __init__(self, text: str = None, use_tokenizer: bool = False, labels: Union[
              # otherwise assumes whitespace tokenized text

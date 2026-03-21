@@ -1373,6 +1373,225 @@ def getConsoleWidth(default=80):
 
     if width is None:
         try:"
+281,gamestonkterminal,issue,1482,fixed bugs and set load default source as cp (#1482),minhhoang1023,2022-03-15 22:46:53+07:00,FALSE,bug,https://github.com/gamestonkterminal/gamestonkterminal/issues/1482,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Unexpected Raising,Unexpected Raising,Remove the exception handling block,Exception handling block operations,cc6eeb84bfff98382796f01cebe16d0d3039439e,https://github.com/gamestonkterminal/gamestonkterminal,ok,25.0,4.0,"[""gamestonk_terminal/cryptocurrency/cryptocurrency_helpers.py"", ""gamestonk_terminal/cryptocurrency/due_diligence/coinpaprika_model.py"", ""gamestonk_terminal/cryptocurrency/due_diligence/pycoingecko_model.py"", ""gamestonk_terminal/parent_classes.py""]","# --- gamestonk_terminal/cryptocurrency/cryptocurrency_helpers.py ---
+@@ -241,7 +241,7 @@ def _create_closest_match_df(
+ # TODO: verify vs, interval, days, depending on source
+ def load(
+     coin: str,
+-    source: str = ""cg"",
++    source: str = ""cp"",
+     days: int = 60,
+     vs: str = ""usd"",
+     interval: str = ""1day"",
+@@ -285,6 +285,10 @@ def load(
+ 
+     if source == ""cg"":
+         coingecko = pycoingecko_model.Coin(coin.lower(), True)
++
++        if not coingecko.symbol:
++            return None, None, None, None, None, None
++
+         coin_map_df = coins_map_df.loc[coingecko.symbol]
+         coin_map_df = (
+             coin_map_df.iloc[0]
+@@ -321,6 +325,10 @@ def load(
+         paprika_coins = get_list_of_coins()
+         paprika_coins_dict = dict(zip(paprika_coins.id, paprika_coins.symbol))
+         current_coin, symbol = coinpaprika_model.validate_coin(coin, paprika_coins_dict)
++
++        if not symbol:
++            return None, None, None, None, None, None
++
+         coin_map_df = coins_map_df.loc[symbol.lower() if symbol is not None else symbol]
+         coin_map_df = (
+             coin_map_df.iloc[0]
+
+# --- gamestonk_terminal/cryptocurrency/due_diligence/coinpaprika_model.py ---
+@@ -330,7 +330,7 @@ def get_tickers_info_for_coin(
+ 
+ 
+ @log_start_end(log=logger)
+-def validate_coin(coin: str, coins_dct: dict) -> Tuple[str, Optional[Any]]:
++def validate_coin(coin: str, coins_dct: dict) -> Tuple[Optional[Any], Optional[Any]]:
+     """"""Helper method that validates if proper coin id or symbol was provided [Source: CoinPaprika]
+ 
+     Parameters
+@@ -357,8 +357,8 @@ def validate_coin(coin: str, coins_dct: dict) -> Tuple[str, Optional[Any]]:
+                 symbol = value
+ 
+     if not coin_found:
+-        raise ValueError(f""Could not find coin with given id: {coin}\n"")
+-    # console.print(f""Coin found : {coin_found} with symbol {symbol}\n"")
++        console.print(f""[red]Could not find coin with given id: {coin}\n[/red]"")
++        return None, None
+     return coin_found, symbol
+ 
+ 
+
+# --- gamestonk_terminal/cryptocurrency/due_diligence/pycoingecko_model.py ---
+@@ -243,10 +243,15 @@ def __init__(self, symbol: str, load_from_api: bool = False):
+             self._coin_list = self.client.get_coins_list()
+         else:
+             self._coin_list = read_file_data(""coingecko_coins.json"")
++
+         self.coin_symbol, self.symbol = self._validate_coin(symbol)
+ 
+         if self.coin_symbol:
+             self.coin: Dict[Any, Any] = self._get_coin_info()
++        else:
++            console.print(
++                f""[red]Could not find coin with the given id: {symbol}\n[/red]""
++            )
+ 
+     @log_start_end(log=logger)
+     def __str__(self):
+@@ -279,7 +284,7 @@ def _validate_coin(self, search_coin: str) -> Tuple[Optional[Any], Optional[Any]
+                 coin = dct.get(""id"")
+                 symbol = dct.get(""symbol"")
+                 return coin, symbol
+-        raise ValueError(f""Could not find coin with the given id: {search_coin}\n"")
++        return None, None
+ 
+     @log_start_end(log=logger)
+     def coin_list(self) -> list:
+
+# --- gamestonk_terminal/parent_classes.py ---
+@@ -509,7 +509,7 @@ def call_load(self, other_args):
+             help=""Source of data"",
+             dest=""source"",
+             choices=(""cp"", ""cg"", ""bin"", ""cb""),
+-            default=""cg"",
++            default=""cp"",
+             required=False,
+         )
+         parser.add_argument(","# TODO: verify vs, interval, days, depending on source
+def load(
+    coin: str,
+    source: str = ""cg"",
+    days: int = 60,
+    vs: str = ""usd"",
+    interval: str = ""1day"",
+
+    if source == ""cg"":
+        coingecko = pycoingecko_model.Coin(coin.lower(), True)
+        coin_map_df = coins_map_df.loc[coingecko.symbol]
+        coin_map_df = (
+            coin_map_df.iloc[0]
+        paprika_coins = get_list_of_coins()
+        paprika_coins_dict = dict(zip(paprika_coins.id, paprika_coins.symbol))
+        current_coin, symbol = coinpaprika_model.validate_coin(coin, paprika_coins_dict)
+        coin_map_df = coins_map_df.loc[symbol.lower() if symbol is not None else symbol]
+        coin_map_df = (
+            coin_map_df.iloc[0]
+
+
+@log_start_end(log=logger)
+def validate_coin(coin: str, coins_dct: dict) -> Tuple[str, Optional[Any]]:
+    """"""Helper method that validates if proper coin id or symbol was provided [Source: CoinPaprika]
+
+    Parameters
+                symbol = value
+
+    if not coin_found:
+        raise ValueError(f""Could not find coin with given id: {coin}\n"")
+    # console.print(f""Coin found : {coin_found} with symbol {symbol}\n"")
+    return coin_found, symbol
+
+
+            self._coin_list = self.client.get_coins_list()
+        else:
+            self._coin_list = read_file_data(""coingecko_coins.json"")
+        self.coin_symbol, self.symbol = self._validate_coin(symbol)
+
+        if self.coin_symbol:
+            self.coin: Dict[Any, Any] = self._get_coin_info()
+
+    @log_start_end(log=logger)
+    def __str__(self):
+                coin = dct.get(""id"")
+                symbol = dct.get(""symbol"")
+                return coin, symbol
+        raise ValueError(f""Could not find coin with the given id: {search_coin}\n"")
+
+    @log_start_end(log=logger)
+    def coin_list(self) -> list:
+            help=""Source of data"",
+            dest=""source"",
+            choices=(""cp"", ""cg"", ""bin"", ""cb""),
+            default=""cg"",
+            required=False,
+        )
+        parser.add_argument(","# TODO: verify vs, interval, days, depending on source
+def load(
+    coin: str,
+    source: str = ""cp"",
+    days: int = 60,
+    vs: str = ""usd"",
+    interval: str = ""1day"",
+
+    if source == ""cg"":
+        coingecko = pycoingecko_model.Coin(coin.lower(), True)
+
+        if not coingecko.symbol:
+            return None, None, None, None, None, None
+
+        coin_map_df = coins_map_df.loc[coingecko.symbol]
+        coin_map_df = (
+            coin_map_df.iloc[0]
+        paprika_coins = get_list_of_coins()
+        paprika_coins_dict = dict(zip(paprika_coins.id, paprika_coins.symbol))
+        current_coin, symbol = coinpaprika_model.validate_coin(coin, paprika_coins_dict)
+
+        if not symbol:
+            return None, None, None, None, None, None
+
+        coin_map_df = coins_map_df.loc[symbol.lower() if symbol is not None else symbol]
+        coin_map_df = (
+            coin_map_df.iloc[0]
+
+
+@log_start_end(log=logger)
+def validate_coin(coin: str, coins_dct: dict) -> Tuple[Optional[Any], Optional[Any]]:
+    """"""Helper method that validates if proper coin id or symbol was provided [Source: CoinPaprika]
+
+    Parameters
+                symbol = value
+
+    if not coin_found:
+        console.print(f""[red]Could not find coin with given id: {coin}\n[/red]"")
+        return None, None
+    return coin_found, symbol
+
+
+            self._coin_list = self.client.get_coins_list()
+        else:
+            self._coin_list = read_file_data(""coingecko_coins.json"")
+
+        self.coin_symbol, self.symbol = self._validate_coin(symbol)
+
+        if self.coin_symbol:
+            self.coin: Dict[Any, Any] = self._get_coin_info()
+        else:
+            console.print(
+                f""[red]Could not find coin with the given id: {symbol}\n[/red]""
+            )
+
+    @log_start_end(log=logger)
+    def __str__(self):
+                coin = dct.get(""id"")
+                symbol = dct.get(""symbol"")
+                return coin, symbol
+        return None, None
+
+    @log_start_end(log=logger)
+    def coin_list(self) -> list:
+            help=""Source of data"",
+            dest=""source"",
+            choices=(""cp"", ""cg"", ""bin"", ""cb""),
+            default=""cp"",
+            required=False,
+        )
+        parser.add_argument("
 302,fairseq,issue,2761,"fix #2761, #2760
 
 summary:
@@ -2449,6 +2668,51 @@ class xrange(object):
 
     def _index(self, i):
         return self.start + self.step * i"
+468,ansible,issue,9636,"merge pull request #9636 from batmat/fix-message-i18n-parsing-error
+
+setting lc_messages: prevent unparseable messages (fixes issue #9635)",Brian Coca,2015-05-26 11:49:56-04:00,TRUE,bug,https://github.com/ansible/ansible/issues/9636,True,Y,Incorrect or Misleading Error Message ,Incorrect or Misleading Error Message ,Wrong Exception Type,Wrong Exception Type,Add apropriated exception type,Exception type operations,6000db7e5d6da1ac61bc40eb6788466a1005f3a7,https://github.com/ansible/ansible,ok,2.0,2.0,"[""lib/ansible/module_utils/basic.py"", ""lib/ansible/runner/shell_plugins/sh.py""]","# --- lib/ansible/module_utils/basic.py ---
+@@ -868,6 +868,7 @@ def _check_locale(self):
+             locale.setlocale(locale.LC_ALL, 'C')
+             os.environ['LANG']     = 'C'
+             os.environ['LC_CTYPE'] = 'C'
++            os.environ['LC_MESSAGES'] = 'C'
+         except Exception, e:
+             self.fail_json(msg=""An unknown error was encountered while attempting to validate the locale: %s"" % e)
+ 
+
+# --- lib/ansible/runner/shell_plugins/sh.py ---
+@@ -32,6 +32,7 @@ def env_prefix(self, **kwargs):
+         env = dict(
+             LANG     = C.DEFAULT_MODULE_LANG,
+             LC_CTYPE = C.DEFAULT_MODULE_LANG,
++            LC_MESSAGES = C.DEFAULT_MODULE_LANG,
+         )
+         env.update(kwargs)
+         return ' '.join(['%s=%s' % (k, pipes.quote(unicode(v))) for k,v in env.items()])","            locale.setlocale(locale.LC_ALL, 'C')
+            os.environ['LANG']     = 'C'
+            os.environ['LC_CTYPE'] = 'C'
+        except Exception, e:
+            self.fail_json(msg=""An unknown error was encountered while attempting to validate the locale: %s"" % e)
+
+        env = dict(
+            LANG     = C.DEFAULT_MODULE_LANG,
+            LC_CTYPE = C.DEFAULT_MODULE_LANG,
+        )
+        env.update(kwargs)
+        return ' '.join(['%s=%s' % (k, pipes.quote(unicode(v))) for k,v in env.items()])","            locale.setlocale(locale.LC_ALL, 'C')
+            os.environ['LANG']     = 'C'
+            os.environ['LC_CTYPE'] = 'C'
+            os.environ['LC_MESSAGES'] = 'C'
+        except Exception, e:
+            self.fail_json(msg=""An unknown error was encountered while attempting to validate the locale: %s"" % e)
+
+        env = dict(
+            LANG     = C.DEFAULT_MODULE_LANG,
+            LC_CTYPE = C.DEFAULT_MODULE_LANG,
+            LC_MESSAGES = C.DEFAULT_MODULE_LANG,
+        )
+        env.update(kwargs)
+        return ' '.join(['%s=%s' % (k, pipes.quote(unicode(v))) for k,v in env.items()])"
 581,numpy,issue,6686,"merge pull request #6686 from pv/assert-fix
 
 bug: testing: fix a bug in assert_string_equal",Charles Harris,2015-11-14 10:43:45-07:00,TRUE,"00 - Bug,component: numpy.testing",https://github.com/numpy/numpy/issues/6686,True,Y,Unexpected Control Flow,Unexpected Control Flow,Missing Exception Type,Unhandled Exception,Add a exception handling block,Exception handling block operations,8ae543cb13769a0afa6e176898824db7fd992d27,https://github.com/numpy/numpy,ok,30.0,2.0,"[""numpy/testing/tests/test_utils.py"", ""numpy/testing/utils.py""]","# --- numpy/testing/tests/test_utils.py ---
@@ -3400,6 +3664,97 @@ def surrogate_pair_to_character(high, low):
 		self.assertStringsIdentical(str('abc'), plu.string('abc'))
 		self.assertStringsIdentical(str('abc'), plu.string(b'abc'))
 "
+690,spyder,issue,2456,"fix crash of ipython kernels when there are errors importing pandas and/or matplotlib
+
+fixes #2456",Carlos Cordoba,2015-05-31 22:07:56-05:00,FALSE,"type:Bug,component:IPython Console",https://github.com/spyder-ide/spyder/issues/2456,True,Y,Unexpected Application Crash,Unexpected Application Crash,Import Error,Import-Related Exception,Change exception to generic type,EH Anti-Patterns,81ad8d2da04daf95834501212ab102be301ba4ee,https://github.com/spyder-ide/spyder,ok,9.0,1.0,"[""spyderlib/utils/iofuncs.py""]","# --- spyderlib/utils/iofuncs.py ---
+@@ -22,10 +22,15 @@
+ import json
+ import inspect
+ import dis
++
++# - If pandas fails to import here (for any reason), Spyder
++#   will crash at startup (e.g. see Issue 2300)
++# - This also prevents Spyder to start IPython kernels
++#   (see Issue 2456)
+ try:
+     import pandas as pd
+-except ImportError:
+-    pd = None
++except:
++    pd = None            #analysis:ignore
+ 
+ # Local imports
+ from spyderlib.py3compat import pickle, to_text_string, getcwd, PY2","import json
+import inspect
+import dis
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
+
+# Local imports
+from spyderlib.py3compat import pickle, to_text_string, getcwd, PY2","import json
+import inspect
+import dis
+
+# - If pandas fails to import here (for any reason), Spyder
+#   will crash at startup (e.g. see Issue 2300)
+# - This also prevents Spyder to start IPython kernels
+#   (see Issue 2456)
+try:
+    import pandas as pd
+except:
+    pd = None            #analysis:ignore
+
+# Local imports
+from spyderlib.py3compat import pickle, to_text_string, getcwd, PY2"
+713,pip,issue,7,fix issue 7 -- don't raise installationerror anymore to allow commit specific editable installs (git backend),Jannis Leidel,2009-10-26 00:08:34+01:00,FALSE,"type: bug,auto-locked",https://github.com/pypa/pip/issues/7,True,Y,Unexpected Control Flow,Unexpected Control Flow,API Misuse,API-Related Exception Handling Errors ,Remove a raise statement,Improve raising conditions,a8de40cac1efc1e64dff6e62ad6939499027ed0d,https://github.com/pypa/pip,ok,5.0,1.0,"[""pip.py""]","# --- pip.py ---
+@@ -3515,8 +3515,7 @@ def check_rev_options(self, rev, dest, rev_options):
+             if origin_rev in inverse_revisions:
+                 rev = inverse_revisions[origin_rev]
+             else:
+-                raise InstallationError(""Could not find a tag or branch '%s' in repository %s""
+-                                        % (rev, display_path(dest)))
++                logger.warn(""Could not find a tag or branch '%s', assuming commit."" % rev)
+         return [rev]
+ 
+     def switch(self, dest, url, rev_options):
+@@ -3535,7 +3534,7 @@ def obtain(self, dest):
+         url, rev = self.get_url_rev()
+         if rev:
+             rev_options = [rev]
+-            rev_display = ' (to revision %s)' % rev
++            rev_display = ' (to %s)' % rev
+         else:
+             rev_options = ['origin/master']
+             rev_display = ''","            if origin_rev in inverse_revisions:
+                rev = inverse_revisions[origin_rev]
+            else:
+                raise InstallationError(""Could not find a tag or branch '%s' in repository %s""
+                                        % (rev, display_path(dest)))
+        return [rev]
+
+    def switch(self, dest, url, rev_options):
+        url, rev = self.get_url_rev()
+        if rev:
+            rev_options = [rev]
+            rev_display = ' (to revision %s)' % rev
+        else:
+            rev_options = ['origin/master']
+            rev_display = ''","            if origin_rev in inverse_revisions:
+                rev = inverse_revisions[origin_rev]
+            else:
+                logger.warn(""Could not find a tag or branch '%s', assuming commit."" % rev)
+        return [rev]
+
+    def switch(self, dest, url, rev_options):
+        url, rev = self.get_url_rev()
+        if rev:
+            rev_options = [rev]
+            rev_display = ' (to %s)' % rev
+        else:
+            rev_options = ['origin/master']
+            rev_display = ''"
 717,psutil,issue,416,fix issue 416 (linux): try to encode() the path name in case statvfs() raise unicodeencodeerror and then retry; also add unit tests for unicode path names passed to disk_usage(),Giampaolo Rodola',2013-08-09 15:24:42+02:00,FALSE,"bug,imported",https://github.com/giampaolo/psutil/issues/416,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Incorrect Handling Action,Incorrect Handling Action,Add a exception handling block,Exception handling block operations,7e35546f6cd7365dc3a22547fdca8b4dc78997fb,https://github.com/giampaolo/psutil,ok,45.0,5.0,"[""HISTORY"", ""psutil/__init__.py"", ""psutil/_compat.py"", ""psutil/_psposix.py"", ""test/test_psutil.py""]","# --- psutil/__init__.py ---
 @@ -12,7 +12,7 @@
  
@@ -3798,6 +4153,61 @@ def getFilteredPageContent(page, onlyText=True):"
             try:
                 from meta import asttools
                 source = asttools.dump_python_source(self.ast)"
+794,hanlp,issue,1616,fix nvmlerror_uninitialized on macos fix https://github.com/hankcs/hanlp/issues/1616#issuecomment-783547545,hankcs,2021-02-22 12:49:47-05:00,FALSE,bug,https://github.com/hankcs/hanlp/issues/1616,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Finally Block Should not Exists,Improper Finally Block Usage,Remove finally mechanism,Improve the Finally Mechanism,171bd2df65aa38069c38b9ede9b02cd901654f96,https://github.com/hankcs/hanlp,ok,5.0,2.0,"[""hanlp/utils/torch_util.py"", ""hanlp/version.py""]","# --- hanlp/utils/torch_util.py ---
+@@ -38,12 +38,11 @@ def gpus_available() -> dict:
+             # c = torch.cuda.memory_cached(0)
+             # a = torch.cuda.memory_allocated(0)
+             # print(t, c, a)
++        nvmlShutdown()
+         return dict(sorted(gpus.items(), key=lambda x: x[1], reverse=True))
+     except Exception as e:
+         logger.debug(f'Failed to get gpu info due to {e}')
+         return {}
+-    finally:
+-        nvmlShutdown()
+ 
+ 
+ def visuable_devices():
+
+# --- hanlp/version.py ---
+@@ -2,5 +2,5 @@
+ # Author: hankcs
+ # Date: 2019-12-28 19:26
+ 
+-__version__ = '2.1.0-alpha.21'
++__version__ = '2.1.0-alpha.22'
+ """"""HanLP version""""""","            # c = torch.cuda.memory_cached(0)
+            # a = torch.cuda.memory_allocated(0)
+            # print(t, c, a)
+        return dict(sorted(gpus.items(), key=lambda x: x[1], reverse=True))
+    except Exception as e:
+        logger.debug(f'Failed to get gpu info due to {e}')
+        return {}
+    finally:
+        nvmlShutdown()
+
+
+def visuable_devices():
+# Author: hankcs
+# Date: 2019-12-28 19:26
+
+__version__ = '2.1.0-alpha.21'
+""""""HanLP version""""""","            # c = torch.cuda.memory_cached(0)
+            # a = torch.cuda.memory_allocated(0)
+            # print(t, c, a)
+        nvmlShutdown()
+        return dict(sorted(gpus.items(), key=lambda x: x[1], reverse=True))
+    except Exception as e:
+        logger.debug(f'Failed to get gpu info due to {e}')
+        return {}
+
+
+def visuable_devices():
+# Author: hankcs
+# Date: 2019-12-28 19:26
+
+__version__ = '2.1.0-alpha.22'
+""""""HanLP version"""""""
 816,netbox,issue,5301,fixes #5301: fix misleading error when racking a device with invalid parameters,Jeremy Stretch,2020-12-23 16:21:26-05:00,FALSE,"type: bug,status: accepted",https://github.com/netbox-community/netbox/issues/5301,True,Y,Incorrect or Misleading Error Message ,Incorrect or Misleading Error Message ,Improper Exception Message,Improper Exception Message,Improve the message error,Improve the message error,fce61295c9336fb8c82796d8a0d9571521b22146,https://github.com/netbox-community/netbox,ok,68.0,4.0,"[""docs/release-notes/version-2.10.md"", ""netbox/dcim/forms.py"", ""netbox/dcim/models/devices.py"", ""netbox/dcim/tests/test_forms.py""]","# --- netbox/dcim/forms.py ---
 @@ -1781,9 +1781,8 @@ class DeviceForm(BootstrapMixin, TenancyForm, CustomFieldModelForm):
              'group_id': '$rack_group',
@@ -4237,6 +4647,144 @@ def ems_log_event(source, server, name=""Ansible"", id=""12345"", version=ansibl
                   category=""Information"", event=""setup"", autosupport=""false""):
     ems_log = zapi.NaElement('ems-autosupport-log')
     # Host name invoking the API."
+899,sentry,issue,33214,fix(jira): error message copy (#33214),Marcos Gaeta,2022-04-01 15:39:04-07:00,FALSE,Type: Bug,https://github.com/getsentry/sentry/issues/33214,True,Y,Incorrect or Misleading Error Message ,Incorrect or Misleading Error Message ,Incorrect Re-raising of Exceptions ,Incorrect Re-raising of Exceptions ,Add a raise condition,Improve raising conditions,590e6603ec757eccab9a50e67ef433dd3a957a8e,https://github.com/getsentry/sentry,ok,18.0,2.0,"[""src/sentry/integrations/base.py"", ""src/sentry/integrations/jira/integration.py""]","# --- src/sentry/integrations/base.py ---
+@@ -2,7 +2,7 @@
+ import sys
+ from collections import namedtuple
+ from enum import Enum
+-from typing import Any, Dict, FrozenSet, Mapping, Optional, Sequence
++from typing import Any, Dict, FrozenSet, Mapping, MutableMapping, Optional, Sequence
+ from urllib.request import Request
+ 
+ from django.views import View
+@@ -295,7 +295,7 @@ def get_organization_config(self) -> Sequence[Any]:
+         """"""
+         return []
+ 
+-    def update_organization_config(self, data: Mapping[str, Any]) -> None:
++    def update_organization_config(self, data: MutableMapping[str, Any]) -> None:
+         """"""
+         Update the configuration field for an organization integration.
+         """"""
+
+# --- src/sentry/integrations/jira/integration.py ---
+@@ -1,3 +1,5 @@
++from __future__ import annotations
++
+ import logging
+ import re
+ from operator import attrgetter
+@@ -607,15 +609,15 @@ def get_create_issue_config(self, group, user, **kwargs):
+                 },
+             )
+             raise IntegrationError(
+-                ""Could not fetch project list from Jira""
+-                ""Ensure that jira is available and your account is still active.""
++                ""Could not fetch project list from Jira. Ensure that Jira is""
++                "" available and your account is still active.""
+             )
+ 
+         meta = self.get_issue_create_meta(client, project_id, jira_projects)
+         if not meta:
+             raise IntegrationError(
+-                ""Could not fetch issue create metadata from Jira. ""
+-                ""Ensure that the integration user has access to the requested project.""
++                ""Could not fetch issue create metadata from Jira. Ensure that""
++                "" the integration user has access to the requested project.""
+             )
+ 
+         # check if the issuetype was passed as a parameter
+@@ -835,8 +837,8 @@ def create_issue(self, data, **kwargs):
+ 
+     def sync_assignee_outbound(
+         self,
+-        external_issue: ""ExternalIssue"",
+-        user: Optional[""User""],
++        external_issue: ExternalIssue,
++        user: Optional[User],
+         assign: bool = True,
+         **kwargs: Any,
+     ) -> None:","import sys
+from collections import namedtuple
+from enum import Enum
+from typing import Any, Dict, FrozenSet, Mapping, Optional, Sequence
+from urllib.request import Request
+
+from django.views import View
+        """"""
+        return []
+
+    def update_organization_config(self, data: Mapping[str, Any]) -> None:
+        """"""
+        Update the configuration field for an organization integration.
+        """"""
+import logging
+import re
+from operator import attrgetter
+                },
+            )
+            raise IntegrationError(
+                ""Could not fetch project list from Jira""
+                ""Ensure that jira is available and your account is still active.""
+            )
+
+        meta = self.get_issue_create_meta(client, project_id, jira_projects)
+        if not meta:
+            raise IntegrationError(
+                ""Could not fetch issue create metadata from Jira. ""
+                ""Ensure that the integration user has access to the requested project.""
+            )
+
+        # check if the issuetype was passed as a parameter
+
+    def sync_assignee_outbound(
+        self,
+        external_issue: ""ExternalIssue"",
+        user: Optional[""User""],
+        assign: bool = True,
+        **kwargs: Any,
+    ) -> None:","import sys
+from collections import namedtuple
+from enum import Enum
+from typing import Any, Dict, FrozenSet, Mapping, MutableMapping, Optional, Sequence
+from urllib.request import Request
+
+from django.views import View
+        """"""
+        return []
+
+    def update_organization_config(self, data: MutableMapping[str, Any]) -> None:
+        """"""
+        Update the configuration field for an organization integration.
+        """"""
+from __future__ import annotations
+
+import logging
+import re
+from operator import attrgetter
+                },
+            )
+            raise IntegrationError(
+                ""Could not fetch project list from Jira. Ensure that Jira is""
+                "" available and your account is still active.""
+            )
+
+        meta = self.get_issue_create_meta(client, project_id, jira_projects)
+        if not meta:
+            raise IntegrationError(
+                ""Could not fetch issue create metadata from Jira. Ensure that""
+                "" the integration user has access to the requested project.""
+            )
+
+        # check if the issuetype was passed as a parameter
+
+    def sync_assignee_outbound(
+        self,
+        external_issue: ExternalIssue,
+        user: Optional[User],
+        assign: bool = True,
+        **kwargs: Any,
+    ) -> None:"
 903,streamlink,issue,178,merge pull request #178 from beardypig/relative-path-rtmpdump,Forrest,2016-11-19 11:56:30-08:00,TRUE,bug,https://github.com/streamlink/streamlink/issues/178,True,Y,Incorrect Error Recovery,Incorrect Error Recovery,Incorrect Handling Action,Incorrect Handling Action,Add a exception handling block,Exception handling block operations,3a559de6c2d1a6fe295b49db9c9ee5fecb8330fe,https://github.com/streamlink/streamlink,ok,86.0,3.0,"[""src/streamlink/packages/shutil_which.py"", ""src/streamlink/stream/rtmpdump.py"", ""src/streamlink/stream/streamprocess.py""]","# --- src/streamlink/packages/shutil_which.py ---
 @@ -0,0 +1,77 @@
 +""""""Backport of shutil.which from Python 3.5
@@ -7448,3 +7996,182 @@ fix a bug in multi-ldap authentication",Ryan Petrello,2018-08-02 08:27:13-04:00,
 
     @property
     def network_client(self):"
+1618,ansible,issue,62716,"fix ansible-test pythonpath handling.
+
+running from an installed version of ansible-test now results in tests using a dedicated directory for pythonpath instead of using the site-packages directory where ansible is installed.
+
+this provides consistency with tests running from source, which already used a dedicated directory.
+
+resolves https://github.com/ansible/ansible/issues/62716",Matt Clay,2019-09-26 10:19:58-04:00,FALSE,"python3,support:core,bug,has_pr,traceback,affects_2.9",https://github.com/ansible/ansible/issues/62716,True,Y,Failure to Handle Expected Exceptions,Failure to Handle Expected Exceptions,Python Version Compatibility Issue ,Python Version Compatibility Issue ,Add a exception handling block,Exception handling block operations,831e1bf2e0375446c4a4ee04c1831b1b9b683e94,https://github.com/ansible/ansible,ok,36.0,3.0,"[""changelogs/fragments/ansible-test-fix-python-path.yml"", ""test/lib/ansible_test/_internal/ansible_util.py"", ""test/lib/ansible_test/_internal/util_common.py""]","# --- test/lib/ansible_test/_internal/ansible_util.py ---
+@@ -17,9 +17,11 @@
+     ANSIBLE_LIB_ROOT,
+     ANSIBLE_TEST_DATA_ROOT,
+     ANSIBLE_BIN_PATH,
++    ANSIBLE_SOURCE_ROOT,
+ )
+ 
+ from .util_common import (
++    create_temp_dir,
+     run_command,
+     ResultType,
+ )
+@@ -68,7 +70,7 @@ def ansible_environment(args, color=True, ansible_config=None):
+         ANSIBLE_RETRY_FILES_ENABLED='false',
+         ANSIBLE_CONFIG=ansible_config,
+         ANSIBLE_LIBRARY='/dev/null',
+-        PYTHONPATH=os.path.dirname(ANSIBLE_LIB_ROOT),
++        PYTHONPATH=get_ansible_python_path(),
+         PAGER='/bin/cat',
+         PATH=path,
+     )
+@@ -94,6 +96,28 @@ def ansible_environment(args, color=True, ansible_config=None):
+     return env
+ 
+ 
++def get_ansible_python_path():  # type: () -> str
++    """"""
++    Return a directory usable for PYTHONPATH, containing only the ansible package.
++    If a temporary directory is required, it will be cached for the lifetime of the process and cleaned up at exit.
++    """"""
++    if ANSIBLE_SOURCE_ROOT:
++        # when running from source there is no need for a temporary directory to isolate the ansible package
++        return os.path.dirname(ANSIBLE_LIB_ROOT)
++
++    try:
++        return get_ansible_python_path.python_path
++    except AttributeError:
++        pass
++
++    python_path = create_temp_dir(prefix='ansible-test-')
++    get_ansible_python_path.python_path = python_path
++
++    os.symlink(ANSIBLE_LIB_ROOT, os.path.join(python_path, 'ansible'))
++
++    return python_path
++
++
+ def check_pyyaml(args, version):
+     """"""
+     :type args: EnvironmentConfig
+
+# --- test/lib/ansible_test/_internal/util_common.py ---
+@@ -19,6 +19,7 @@
+     display,
+     find_python,
+     is_shippable,
++    remove_tree,
+     MODE_DIRECTORY,
+     MODE_FILE_EXECUTE,
+     PYTHON_PATHS,
+@@ -214,6 +215,13 @@ def get_python_path(args, interpreter):
+     return python_path
+ 
+ 
++def create_temp_dir(prefix=None, suffix=None, base_dir=None):  # type: (t.Optional[str], t.Optional[str], t.Optional[str]) -> str
++    """"""Create a temporary directory that persists until the current process exits.""""""
++    temp_path = tempfile.mkdtemp(prefix=prefix or 'tmp', suffix=suffix or '', dir=base_dir)
++    atexit.register(remove_tree, temp_path)
++    return temp_path
++
++
+ def create_interpreter_wrapper(interpreter, injected_interpreter):  # type: (str, str) -> None
+     """"""Create a wrapper for the given Python interpreter at the specified path.""""""
+     # sys.executable is used for the shebang to guarantee it is a binary instead of a script","    ANSIBLE_LIB_ROOT,
+    ANSIBLE_TEST_DATA_ROOT,
+    ANSIBLE_BIN_PATH,
+)
+
+from .util_common import (
+    run_command,
+    ResultType,
+)
+        ANSIBLE_RETRY_FILES_ENABLED='false',
+        ANSIBLE_CONFIG=ansible_config,
+        ANSIBLE_LIBRARY='/dev/null',
+        PYTHONPATH=os.path.dirname(ANSIBLE_LIB_ROOT),
+        PAGER='/bin/cat',
+        PATH=path,
+    )
+    return env
+
+
+def check_pyyaml(args, version):
+    """"""
+    :type args: EnvironmentConfig
+    display,
+    find_python,
+    is_shippable,
+    MODE_DIRECTORY,
+    MODE_FILE_EXECUTE,
+    PYTHON_PATHS,
+    return python_path
+
+
+def create_interpreter_wrapper(interpreter, injected_interpreter):  # type: (str, str) -> None
+    """"""Create a wrapper for the given Python interpreter at the specified path.""""""
+    # sys.executable is used for the shebang to guarantee it is a binary instead of a script","    ANSIBLE_LIB_ROOT,
+    ANSIBLE_TEST_DATA_ROOT,
+    ANSIBLE_BIN_PATH,
+    ANSIBLE_SOURCE_ROOT,
+)
+
+from .util_common import (
+    create_temp_dir,
+    run_command,
+    ResultType,
+)
+        ANSIBLE_RETRY_FILES_ENABLED='false',
+        ANSIBLE_CONFIG=ansible_config,
+        ANSIBLE_LIBRARY='/dev/null',
+        PYTHONPATH=get_ansible_python_path(),
+        PAGER='/bin/cat',
+        PATH=path,
+    )
+    return env
+
+
+def get_ansible_python_path():  # type: () -> str
+    """"""
+    Return a directory usable for PYTHONPATH, containing only the ansible package.
+    If a temporary directory is required, it will be cached for the lifetime of the process and cleaned up at exit.
+    """"""
+    if ANSIBLE_SOURCE_ROOT:
+        # when running from source there is no need for a temporary directory to isolate the ansible package
+        return os.path.dirname(ANSIBLE_LIB_ROOT)
+
+    try:
+        return get_ansible_python_path.python_path
+    except AttributeError:
+        pass
+
+    python_path = create_temp_dir(prefix='ansible-test-')
+    get_ansible_python_path.python_path = python_path
+
+    os.symlink(ANSIBLE_LIB_ROOT, os.path.join(python_path, 'ansible'))
+
+    return python_path
+
+
+def check_pyyaml(args, version):
+    """"""
+    :type args: EnvironmentConfig
+    display,
+    find_python,
+    is_shippable,
+    remove_tree,
+    MODE_DIRECTORY,
+    MODE_FILE_EXECUTE,
+    PYTHON_PATHS,
+    return python_path
+
+
+def create_temp_dir(prefix=None, suffix=None, base_dir=None):  # type: (t.Optional[str], t.Optional[str], t.Optional[str]) -> str
+    """"""Create a temporary directory that persists until the current process exits.""""""
+    temp_path = tempfile.mkdtemp(prefix=prefix or 'tmp', suffix=suffix or '', dir=base_dir)
+    atexit.register(remove_tree, temp_path)
+    return temp_path
+
+
+def create_interpreter_wrapper(interpreter, injected_interpreter):  # type: (str, str) -> None
+    """"""Create a wrapper for the given Python interpreter at the specified path.""""""
+    # sys.executable is used for the shebang to guarantee it is a binary instead of a script"
