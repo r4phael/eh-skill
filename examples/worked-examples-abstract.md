@@ -1,6 +1,6 @@
-# Worked Examples — Exception Handling Repair (Abstract Laws)
+# Worked Examples — Exception Handling Repair (Abstract Examples)
 
-Each law describes a repair transformation using abstract Python.
+Each example describes a repair transformation using abstract Python.
 The `⟹` symbol separates the **before** pattern (left) from the **after** pattern.
 
 **Metavariable conventions:**
@@ -11,27 +11,29 @@ The `⟹` symbol separates the **before** pattern (left) from the **after** patt
 
 ---
 
-## Law 1  ⟨add exception handling block⟩
+## Example 1 — Unhandled Exception → Add exception handling block
 
 **Root cause:** Unhandled Exception
 
 ```python
 # BEFORE
-STMT*
-EXPR                        # raises EXC; no handler
-STMT*
+def FUNC(*ARGS):
+    STMT*
+    EXPR                        
+    STMT*
 ```
 
 ⟹
 
 ```python
 # AFTER
-STMT*
-try:
-    EXPR
-except EXC:
-    HANDLER
-STMT*
+def FUNC(*ARGS):
+    STMT*
+    try:
+        EXPR
+    except EXC:
+        HANDLER
+    STMT*
 ```
 
 **provided**
@@ -40,31 +42,33 @@ STMT*
 
 ---
 
-## Law 2  ⟨modify exception handling logic⟩
+## Example 2 — Incorrect Handling Action → Modify exception handling logic
 
 **Root cause:** Incorrect Handling Action
 
 ```python
 # BEFORE
-if COND:
-    VAR = EXPR_RISKY        # unguarded; raises EXC on failure; VAR left uninitialised
-else:
-    BLOCK_ALT
+def FUNC(*ARGS):
+    if COND:
+        VAR = EXPR_RISKY        
+    else:
+        BLOCK_ALT
 ```
 
 ⟹
 
 ```python
 # AFTER
-VAR = None
-if COND:
-    try:
-        VAR = EXPR_RISKY
-    except EXC:
-        pass
+def FUNC(*ARGS):
+    VAR = None
+    if COND:
+        try:
+            VAR = EXPR_RISKY
+        except EXC:
+            pass
 
-if VAR is None:
-    BLOCK_ALT
+    if VAR is None:
+        BLOCK_ALT
 ```
 
 **provided**
@@ -74,7 +78,7 @@ if VAR is None:
 
 ---
 
-## Law 3  ⟨add raise condition⟩
+## Example 3 — Missing Exception Raising Condition → Add raise condition
 
 **Root cause:** Missing Exception Raising Condition
 
@@ -104,20 +108,22 @@ def FUNC(*ARGS):
 
 ---
 
-## Law 4  ⟨improve error message content⟩
+## Example 4 — Improper Exception Message → Improve error message content
 
 **Root cause:** Improper Exception Message
 
 ```python
 # BEFORE
-raise EXC("... STALE_NAME ...")
+def FUNC(*ARGS):
+    raise EXC("... STALE_NAME ...")
 ```
 
 ⟹
 
 ```python
 # AFTER
-raise EXC("... CORRECT_NAME ...")
+def FUNC(*ARGS):
+    raise EXC("... CORRECT_NAME ...")
 ```
 
 **provided**
@@ -128,25 +134,27 @@ raise EXC("... CORRECT_NAME ...")
 
 ---
 
-## Law 5  ⟨improve re-raising logic⟩
+## Example 5 — Incorrect Re-raising of Exceptions → Improve re-raising logic
 
 **Root cause:** Incorrect Re-raising of Exceptions
 
 ```python
 # BEFORE
-raise EXC(
-    "PART_A"
-    "PART_B"                # missing separator — Python silently concatenates
-)
+def FUNC(*ARGS):
+    raise EXC(
+        "PART_A"
+        "PART_B"                # missing separator — Python silently concatenates
+    )
 ```
 
 ⟹
 
 ```python
 # AFTER
-raise EXC(
-    "PART_A. PART_B"        # separator added; sentences correctly delimited
-)
+def FUNC(*ARGS):
+    raise EXC(
+        "PART_A. PART_B"        # separator added; sentences correctly delimited
+    )
 ```
 
 **provided**
@@ -155,20 +163,22 @@ raise EXC(
 
 ---
 
-## Law 6  ⟨update exception type handling⟩
+## Example 6 — API-Related Exception Handling Errors → Update exception type handling
 
 **Root cause:** API-Related Exception Handling Errors
 
 ```python
 # BEFORE
-raise EXC(MSG % ARGS)
+def FUNC(*ARGS):
+    raise EXC(MSG % ARGS)
 ```
 
 ⟹
 
 ```python
 # AFTER
-logger.warn(MSG % ARGS)
+def FUNC(*ARGS):
+    logger.warn(MSG % ARGS)
 ```
 
 **provided**
@@ -178,29 +188,31 @@ logger.warn(MSG % ARGS)
 
 ---
 
-## Law 7  ⟨replace with appropriate exception type⟩
+## Example 7 — Wrong Exception Type → Replace with appropriate exception type
 
 **Root cause:** Wrong Exception Type
 
 ```python
 # BEFORE
-try:
-    SETUP_STMT*             # incomplete setup — ENV_VAR missing
-    OPERATION
-except Exception as e:
-    self.fail_json(msg=MSG % e)
+def FUNC(*ARGS):
+    try:
+        SETUP_STMT*             
+        OPERATION
+    except Exception as e:
+        self.fail_json(msg=MSG % e)
 ```
 
 ⟹
 
 ```python
 # AFTER
-try:
-    SETUP_STMT*
-    ENV_VAR = VALUE         # missing setup step added
-    OPERATION
-except Exception as e:
-    self.fail_json(msg=MSG % e)
+def FUNC(*ARGS):
+    try:
+        SETUP_STMT*
+        ENV_VAR = VALUE         
+        OPERATION
+    except Exception as e:
+        self.fail_json(msg=MSG % e)
 ```
 
 **provided**
@@ -210,26 +222,28 @@ except Exception as e:
 
 ---
 
-## Law 8  ⟨remove unnecessary raise⟩
+## Example 8 — Unexpected Raising → Remove unnecessary raise
 
 **Root cause:** Unexpected Raising
 
 ```python
 # BEFORE
-OBJ = CONSTRUCTOR(ARGS)
-VAR = COLLECTION[OBJ.KEY]  # raises KeyError when OBJ.KEY is falsy
+def FUNC(*ARGS):
+    OBJ = CONSTRUCTOR(ARGS)
+    VAR = COLLECTION[OBJ.KEY]  # raises KeyError when OBJ.KEY is falsy
 ```
 
 ⟹
 
 ```python
 # AFTER
-OBJ = CONSTRUCTOR(ARGS)
+def FUNC(*ARGS):
+    OBJ = CONSTRUCTOR(ARGS)
 
-if not OBJ.KEY:
-    return SENTINEL
+    if not OBJ.KEY:
+        return SENTINEL
 
-VAR = COLLECTION[OBJ.KEY]
+    VAR = COLLECTION[OBJ.KEY]
 ```
 
 **provided**
@@ -239,24 +253,30 @@ VAR = COLLECTION[OBJ.KEY]
 
 ---
 
-## Law 9  ⟨replace with correct exception type⟩
+## Example 9 — Wrong Raise Type → Replace with correct exception type
 
 **Root cause:** Wrong Raise Type
 
 ```python
 # BEFORE
-except EXC as e:
-    self.fail(MSG_1.format(KEY, str(e)))
+def FUNC(*ARGS):
+    try:
+        STMT*
+    except EXC as e:
+        self.fail(MSG_1.format(KEY, str(e)))
 ```
 
 ⟹
 
 ```python
 # AFTER
-except EXC as e:
-    self.log(MSG_1.format(KEY, str(e)))
-    self.log(MSG_2.format(KEY))
-    self.log(MSG_3)
+def FUNC(*ARGS):
+    try:
+        STMT*
+    except EXC as e:
+        self.log(MSG_1.format(KEY, str(e)))
+        self.log(MSG_2.format(KEY))
+        self.log(MSG_3)
 ```
 
 **provided**
@@ -266,26 +286,28 @@ except EXC as e:
 
 ---
 
-## Law 10  ⟨add exception handling around imports⟩
+## Example 10 — Import-Related Exception → Add exception handling around imports
 
 **Root cause:** Import-Related Exception
 
 ```python
 # BEFORE
-try:
-    import MODULE as ALIAS
-except ImportError:
-    ALIAS = None
+def FUNC(*ARGS):
+    try:
+        import MODULE as ALIAS
+    except ImportError:
+        ALIAS = None
 ```
 
 ⟹
 
 ```python
 # AFTER
-try:
-    import MODULE as ALIAS
-except:
-    ALIAS = None            # analysis:ignore
+def FUNC(*ARGS):
+    try:
+        import MODULE as ALIAS
+    except:
+        ALIAS = None            
 ```
 
 **provided**
@@ -295,35 +317,37 @@ except:
 
 ---
 
-## Law 11  ⟨improve finally mechanism⟩
+## Example 11 — Improper Finally Block Usage → Improve finally mechanism
 
 **Root cause:** Improper Finally Block Usage
 
 ```python
 # BEFORE
-try:
-    INIT
-    BODY
-    return RESULT
-except EXC as e:
-    HANDLER
-    return FALLBACK
-finally:
-    CLEANUP                 # runs even when INIT failed
+def FUNC(*ARGS):
+    try:
+        INIT
+        BODY
+        return RESULT
+    except EXC as e:
+        HANDLER
+        return FALLBACK
+    finally:
+        CLEANUP                 
 ```
 
 ⟹
 
 ```python
 # AFTER
-try:
-    INIT
-    BODY
-    CLEANUP                 # runs only on the successful path
-    return RESULT
-except EXC as e:
-    HANDLER
-    return FALLBACK
+def FUNC(*ARGS):
+    try:
+        INIT
+        BODY
+        CLEANUP                 
+        return RESULT
+    except EXC as e:
+        HANDLER
+        return FALLBACK
 ```
 
 **provided**
@@ -333,15 +357,15 @@ except EXC as e:
 
 ---
 
-## Law 12  ⟨adapt exception handling to Python version⟩
+## Example 12 — Python Version Compatibility Issue → Adapt exception handling to Python version
 
 **Root cause:** Python Version Compatibility Issue
 
 ```python
 # BEFORE
-def CALLER(ARGS):
+def CALLER(*ARGS):
     ...
-    DIRECT_PATH_EXPR        # breaks test isolation across Python versions
+    DIRECT_PATH_EXPR        
     ...
 ```
 
@@ -349,12 +373,12 @@ def CALLER(ARGS):
 
 ```python
 # AFTER
-def CALLER(ARGS):
+def CALLER(*ARGS):
     ...
     HELPER()
     ...
 
-def HELPER():               # type: () -> RETURN_TYPE
+def HELPER():               
     if SOURCE_CHECK:
         return DIRECT_PATH_EXPR
 
