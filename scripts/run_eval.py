@@ -25,7 +25,7 @@ import anthropic
 PROMPTS_FILE   = Path("dataset/eval_prompts.json")
 SKILL_FILE     = Path("SKILL.MD")
 CATALOG_FILE   = Path("references/catalog.md")
-EXAMPLES_FILE  = Path("examples/worked-examples.md")
+EXAMPLES_FILE  = Path("examples/worked-examples-abstract.md")
 RESULTS_ROOT   = Path("results")
 
 MODEL          = "claude-sonnet-4-6"

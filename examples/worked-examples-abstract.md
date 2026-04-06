@@ -141,10 +141,11 @@ def FUNC(*ARGS):
 ```python
 # BEFORE
 def FUNC(*ARGS):
-    raise EXC(
-        "PART_A"
-        "PART_B"                # missing separator — Python silently concatenates
-    )
+    try:
+        STMT*
+    except EXC as e:
+        HANDLER_STMT*
+        raise Exception(MSG)
 ```
 
 ⟹
@@ -152,14 +153,18 @@ def FUNC(*ARGS):
 ```python
 # AFTER
 def FUNC(*ARGS):
-    raise EXC(
-        "PART_A. PART_B"        # separator added; sentences correctly delimited
-    )
+    try:
+        STMT*
+    except EXC as e:
+        HANDLER_STMT*
+        raise EXC(MSG) from e
 ```
 
 **provided**
-- `(→)` adjacent string literals produce a grammatically incorrect or misleading message
-- `(←)` exception type and raise site are unchanged; only message text is corrected
+- `(→)` `raise Exception(MSG)` replaces the specific `EXC` with a generic type, hiding diagnostic detail
+- `(→)` constructing a new exception object resets the traceback, making the true origin of the error hard to find
+- `(→)` `raise EXC(MSG) from e` preserves the exception type and explicitly chains `e` as the cause
+- `(←)` `HANDLER_STMT*` and control flow are unchanged; only the raise form is corrected
 
 ---
 
@@ -170,7 +175,10 @@ def FUNC(*ARGS):
 ```python
 # BEFORE
 def FUNC(*ARGS):
-    raise EXC(MSG % ARGS)
+    try:
+        OPERATION
+    except BROAD_EXC:
+        HANDLER
 ```
 
 ⟹
@@ -178,13 +186,19 @@ def FUNC(*ARGS):
 ```python
 # AFTER
 def FUNC(*ARGS):
-    logger.warn(MSG % ARGS)
+    try:
+        OPERATION
+    except SPECIFIC_EXC_1:
+        HANDLER_1
+    except SPECIFIC_EXC_2 as e:
+        HANDLER_2
 ```
 
 **provided**
-- `(→)` the scenario that triggered `raise` became a valid use case after an API change
-- `(→)` callers expect execution to continue, not abort
-- `(←)` the warning message conveys the same diagnostic content as the original exception message
+- `(→)` a dependency upgrade changed the exception hierarchy: `BROAD_EXC` no longer accurately represents the failure modes of `OPERATION`
+- `(→)` `SPECIFIC_EXC_1` and `SPECIFIC_EXC_2` are the exception types the current API version actually raises
+- `(→)` splitting into targeted handlers allows distinct recovery logic per failure mode
+- `(←)` `OPERATION` and the overall control flow are unchanged; only the caught types and handlers are updated
 
 ---
 
@@ -195,11 +209,8 @@ def FUNC(*ARGS):
 ```python
 # BEFORE
 def FUNC(*ARGS):
-    try:
-        SETUP_STMT*             
-        OPERATION
-    except Exception as e:
-        self.fail_json(msg=MSG % e)
+    if not PRED(ARG):
+        raise Exception(MSG)
 ```
 
 ⟹
@@ -207,18 +218,15 @@ def FUNC(*ARGS):
 ```python
 # AFTER
 def FUNC(*ARGS):
-    try:
-        SETUP_STMT*
-        ENV_VAR = VALUE         
-        OPERATION
-    except Exception as e:
-        self.fail_json(msg=MSG % e)
+    if not PRED(ARG):
+        raise SPECIFIC_EXC(MSG)
 ```
 
 **provided**
-- `(→)` `OPERATION` raised because `SETUP_STMT*` was incomplete
-- `(→)` adding `ENV_VAR = VALUE` completes the setup and prevents the spurious exception
-- `(←)` the `except` clause and handler are unchanged
+- `(→)` `Exception` is too broad: callers cannot catch this failure selectively without catching everything
+- `(→)` `SPECIFIC_EXC` (e.g. `TypeError`, `ValueError`, `KeyError`) accurately represents the nature of the violation detected by `PRED`
+- `(→)` downstream handlers that catch `SPECIFIC_EXC` will now trigger correctly; handlers for other types will not be affected
+- `(←)` the guard condition, message, and surrounding logic are unchanged
 
 ---
 
@@ -229,8 +237,9 @@ def FUNC(*ARGS):
 ```python
 # BEFORE
 def FUNC(*ARGS):
-    OBJ = CONSTRUCTOR(ARGS)
-    VAR = COLLECTION[OBJ.KEY]  # raises KeyError when OBJ.KEY is falsy
+    if PRED(ARG):
+        raise EXC(MSG)
+    BODY
 ```
 
 ⟹
@@ -238,18 +247,16 @@ def FUNC(*ARGS):
 ```python
 # AFTER
 def FUNC(*ARGS):
-    OBJ = CONSTRUCTOR(ARGS)
-
-    if not OBJ.KEY:
-        return SENTINEL
-
-    VAR = COLLECTION[OBJ.KEY]
+    if PRED(ARG):
+        FALLBACK
+    BODY
 ```
 
 **provided**
-- `(→)` `OBJ.KEY` being falsy is a valid "not found" scenario, not a programming error
-- `(→)` callers handle `SENTINEL` (e.g., `None` tuple) as a normal result
-- `(←)` the lookup and downstream code are unchanged when `OBJ.KEY` is truthy
+- `(→)` the condition `PRED(ARG)` represents a valid, expected input state — not a programming error
+- `(→)` raising `EXC` here interrupts callers that pass legitimate values satisfying `PRED`
+- `(→)` `FALLBACK` is a safe, semantically correct response for this state (e.g. return a default, use an alternative path)
+- `(←)` `BODY` and all other control flow are unchanged
 
 ---
 
@@ -260,10 +267,8 @@ def FUNC(*ARGS):
 ```python
 # BEFORE
 def FUNC(*ARGS):
-    try:
-        STMT*
-    except EXC as e:
-        self.fail(MSG_1.format(KEY, str(e)))
+    if not PRED(ARG):
+        raise WRONG_EXC(MSG)
 ```
 
 ⟹
@@ -271,18 +276,15 @@ def FUNC(*ARGS):
 ```python
 # AFTER
 def FUNC(*ARGS):
-    try:
-        STMT*
-    except EXC as e:
-        self.log(MSG_1.format(KEY, str(e)))
-        self.log(MSG_2.format(KEY))
-        self.log(MSG_3)
+    if not PRED(ARG):
+        raise CORRECT_EXC(MSG)
 ```
 
 **provided**
-- `(→)` the failure is non-blocking; callers should continue after logging
-- `(→)` `self.fail()` raises a fatal exception; `self.log()` does not
-- `(←)` all log messages together convey the same diagnostic content as the original `fail` message
+- `(→)` `WRONG_EXC` is a concrete exception type but misclassifies the failure (e.g. `RuntimeError` for a type contract violation)
+- `(→)` `CORRECT_EXC` reflects what actually went wrong and matches caller expectations (e.g. `TypeError`, `ValueError`)
+- `(→)` handlers upstream that catch `CORRECT_EXC` will now trigger; handlers that catch `WRONG_EXC` will not be incorrectly activated
+- `(←)` the guard condition, message, and surrounding logic are unchanged
 
 ---
 
@@ -292,28 +294,24 @@ def FUNC(*ARGS):
 
 ```python
 # BEFORE
-def FUNC(*ARGS):
-    try:
-        import MODULE as ALIAS
-    except ImportError:
-        ALIAS = None
+import MODULE as ALIAS
 ```
 
 ⟹
 
 ```python
 # AFTER
-def FUNC(*ARGS):
-    try:
-        import MODULE as ALIAS
-    except:
-        ALIAS = None            
+try:
+    import MODULE as ALIAS
+except ImportError:
+    ALIAS = None
 ```
 
 **provided**
-- `(→)` `MODULE` can raise exceptions other than `ImportError` at import time (e.g., `RuntimeError` from a broken native extension)
-- `(→)` treating any import failure as "module unavailable" is correct for this call site
-- `(←)` the fallback assignment `ALIAS = None` is unchanged
+- `(→)` `MODULE` is an optional dependency; its absence should not prevent the rest of the program from loading
+- `(→)` wrapping the import guards against `ImportError` (missing module) or `ModuleNotFoundError`
+- `(→)` callers check `if ALIAS is not None` before using it, so `None` is a valid sentinel
+- `(←)` when `MODULE` is present the import succeeds and `ALIAS` is used normally
 
 ---
 
@@ -324,15 +322,10 @@ def FUNC(*ARGS):
 ```python
 # BEFORE
 def FUNC(*ARGS):
-    try:
-        INIT
-        BODY
-        return RESULT
-    except EXC as e:
-        HANDLER
-        return FALLBACK
-    finally:
-        CLEANUP                 
+    RESOURCE = ACQUIRE()
+    BODY
+    CLEANUP
+    return RESULT
 ```
 
 ⟹
@@ -340,20 +333,18 @@ def FUNC(*ARGS):
 ```python
 # AFTER
 def FUNC(*ARGS):
+    RESOURCE = ACQUIRE()
     try:
-        INIT
         BODY
-        CLEANUP                 
         return RESULT
-    except EXC as e:
-        HANDLER
-        return FALLBACK
+    finally:
+        CLEANUP
 ```
 
 **provided**
-- `(→)` `CLEANUP` is only valid after `INIT` succeeds
-- `(→)` `CLEANUP` in `finally` raises when called after a failed `INIT`, masking the original exception
-- `(←)` `CLEANUP` is not needed in the `except` branch
+- `(→)` `BODY` can raise, leaving `RESOURCE` unreleased and `CLEANUP` skipped
+- `(→)` moving `CLEANUP` into a `finally` block guarantees it runs regardless of success or failure
+- `(←)` `BODY` and `RESULT` are unchanged; only the cleanup guarantee is added
 
 ---
 
@@ -363,35 +354,23 @@ def FUNC(*ARGS):
 
 ```python
 # BEFORE
-def CALLER(*ARGS):
-    ...
-    DIRECT_PATH_EXPR        
-    ...
+try:
+    STMT*
+except EXC, VAR:
+    HANDLER
 ```
 
 ⟹
 
 ```python
 # AFTER
-def CALLER(*ARGS):
-    ...
-    HELPER()
-    ...
-
-def HELPER():               
-    if SOURCE_CHECK:
-        return DIRECT_PATH_EXPR
-
-    try:
-        return HELPER.cached_result
-    except AttributeError:
-        pass
-
-    HELPER.cached_result = COMPUTE_ISOLATED_PATH()
-    return HELPER.cached_result
+try:
+    STMT*
+except EXC as VAR:
+    HANDLER
 ```
 
 **provided**
-- `(→)` `DIRECT_PATH_EXPR` breaks isolation or behaves differently across Python versions
-- `(→)` `COMPUTE_ISOLATED_PATH()` produces a version-neutral result suitable for caching
-- `(←)` `HELPER.cached_result` stores state on the function object — do NOT substitute `functools.lru_cache` or a module-level variable
+- `(→)` the comma form `except EXC, VAR` is a `SyntaxError` in Python 3; the `as` keyword is required
+- `(→)` `STMT*`, `HANDLER`, and the caught exception type are semantically identical — only the syntax is updated
+- `(←)` behaviour is fully preserved across the change

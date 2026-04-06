@@ -107,4 +107,4 @@ These guardrails apply when generating a fix from scratch, NOT when reproducing 
 
 Read `references/catalog.md` for full descriptions, symptoms, and before/after Python examples for each root cause.
 
-For worked examples showing correct before/after fixes → read `examples/worked-examples.md`
+For worked examples showing correct before/after fixes → read `examples/worked-examples-abstract.md`
