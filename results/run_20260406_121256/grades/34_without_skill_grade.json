@@ -1,0 +1,16 @@
+{
+  "prompt_id": 34,
+  "config": "without_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model focuses on a typo ('MGS' vs 'MSG') and redundancy issues, but misses the actual root cause: the missing raising condition where `fail_on_error` didn't check for status < 200 (negative/connection failure statuses), meaning those error cases were not properly caught by the fail_on_error path.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix improves the raising condition by changing `info['status'] >= 400` to `info['status'] < 200 or info['status'] >= 400`. The model's proposed fix focuses on fixing a typo ('MGS' -> 'MSG') and argues the `< 200` condition is wrong/redundant, which is the opposite of what the ground truth does.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix changes 'MGS' to 'MSG' (a typo fix not present in ground truth) and argues against the `info['status'] < 200` condition that the ground truth explicitly adds. The model's code does not match the ground truth semantically \u2014 it contradicts the intended fix for the fail_on_error condition.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

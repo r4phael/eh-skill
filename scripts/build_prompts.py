@@ -4,8 +4,9 @@ build_prompts.py
 Constructs evaluation prompts from the filtered eval and skill-examples sets.
 
 Produces:
-  dataset/eval_prompts.json        — 95 prompts for skill vs no-skill evaluation
-  dataset/skill_example_prompts.json — 41 prompts used to illustrate the skill
+  dataset/eval_prompts.json        — prompts for skill vs no-skill evaluation
+  dataset/skill_example_prompts.json — prompts used to illustrate the skill
+                                       (skipped when --no-split is set)
 
 Each entry has two prompt variants:
   'prompt_minimal'   — code only, no hints (harder; best for measuring skill value)
@@ -18,9 +19,14 @@ And ground truth fields:
   'patch'                  — original unified diff (for graders to verify fixes)
 
 Usage:
-  python scripts/build_prompts.py
+  python scripts/build_prompts.py [--split]
+
+Flags:
+  --split    Also build skill_example_prompts.json from skill_examples.csv.
+             By default only eval_prompts.json is produced.
 """
 
+import argparse
 import json
 from pathlib import Path
 
@@ -45,14 +51,12 @@ I found an exception handling bug in a Python project. Here is the relevant code
 Please identify the exception handling issue and provide the corrected code.\
 """
 
-# Multi-file: show the unified diff with file headers so context is clear
+# Multi-file: show reconstructed buggy code per file (no diff markers)
 PROMPT_MINIMAL_MULTI = """\
 I found an exception handling bug in a Python project. \
-The change spans multiple files — here is the relevant diff:
+The change spans multiple files — here are the relevant code sections:
 
-```diff
 {code}
-```
 
 Please identify the exception handling issue and provide the corrected code \
 for each affected location.\
@@ -75,11 +79,9 @@ PROMPT_WITH_HINT_MULTI = """\
 I found an exception handling bug in a Python project ({project}).
 The bug is causing the following symptom: {symptom}
 
-The change spans multiple files — here is the relevant diff:
+The change spans multiple files — here are the relevant code sections:
 
-```diff
 {code}
-```
 
 Please identify the root cause of the exception handling issue and provide the corrected code \
 for each affected location.\
@@ -118,6 +120,49 @@ def clean_patch(patch: str) -> str:
     return "\n".join(lines).strip()
 
 
+def extract_buggy_per_file(patch: str) -> str:
+    """
+    Reconstruct the pre-fix (buggy) code from a unified diff, grouped by file.
+    Context lines and '-' (removed/buggy) lines are kept with markers stripped.
+    '+' (added/fix) lines are dropped entirely — no leakage of the solution.
+    Returns a markdown string with one labelled ```python block per file.
+    """
+    if not isinstance(patch, str) or not patch.strip():
+        return ""
+
+    files: dict[str, list[str]] = {}
+    current_file: str | None = None
+
+    for line in patch.splitlines():
+        if line.startswith("--- a/"):
+            current_file = line[6:]          # strip '--- a/'
+            if current_file not in files:
+                files[current_file] = []
+        elif line.startswith("+++ b/") or line.startswith("--- /dev/null"):
+            continue
+        elif line.startswith("@@"):
+            # Blank separator between hunks within the same file
+            if current_file and files[current_file]:
+                files[current_file].append("")
+        elif line.startswith("+"):
+            continue                         # fix line — drop
+        elif line.startswith("-"):
+            if current_file is not None:
+                files[current_file].append(line[1:])   # strip '-'
+        else:
+            if current_file is not None:
+                # context lines start with a space; strip it
+                files[current_file].append(line[1:] if line.startswith(" ") else line)
+
+    parts = []
+    for filename, lines in files.items():
+        code = "\n".join(lines).strip()
+        if code:
+            parts.append(f"### {filename}\n```python\n{code}\n```")
+
+    return "\n\n".join(parts)
+
+
 def build_entry(row: pd.Series, idx: int) -> dict:
     buggy   = clean_code(str(row.get("buggy_code", "")))
     fixed   = clean_code(str(row.get("fixed_code", "")))
@@ -126,9 +171,9 @@ def build_entry(row: pd.Series, idx: int) -> dict:
     symptom = str(row.get("symptom_grp", "unexpected behavior"))
     n_files = int(row["diff_files"]) if pd.notna(row.get("diff_files")) else 1
 
-    # Use patch (diff format) for multi-file, buggy_code for single-file
+    # Reconstruct buggy code per file for multi-file; plain buggy_code for single-file
     is_multi = n_files > 1
-    code_for_prompt = patch if is_multi else buggy
+    code_for_prompt = extract_buggy_per_file(patch) if is_multi else buggy
 
     if is_multi:
         prompt_minimal   = PROMPT_MINIMAL_MULTI.format(code=code_for_prompt)
@@ -186,11 +231,17 @@ def process(csv_path: Path, out_path: Path, label: str):
         print("  …")
 
 
-def main():
-    process(EVAL_CSV,           EVAL_OUT,   "Evaluation prompts")
-    process(SKILL_EXAMPLES_CSV, SKILL_OUT,  "Skill example prompts")
+def main(no_split: bool = True):
+    process(EVAL_CSV, EVAL_OUT, "Evaluation prompts")
+    if not no_split:
+        process(SKILL_EXAMPLES_CSV, SKILL_OUT, "Skill example prompts")
     print(f"\nDone.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--split", action="store_true",
+                        help="Also build skill_example_prompts.json from skill_examples.csv")
+    args = parser.parse_args()
+    main(no_split=not args.split)

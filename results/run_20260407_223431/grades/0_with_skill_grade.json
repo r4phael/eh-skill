@@ -1,0 +1,16 @@
+{
+  "prompt_id": 0,
+  "config": "with_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "pandas",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the bug as 'Wrong Raise Type' (bare class vs instantiated exception), but the ground truth shows the actual bug is about incorrect raise conditions \u2014 the KeyError should only be raised in the 'else' branch (when reso doesn't match), and the fix restructures the if/elif/else chain to move the raise into an else clause. The ground truth also changes the searchsorted logic significantly.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model's fix only changes 'raise KeyError' to 'raise KeyError(key)', but the ground truth fix restructures the entire method: moves searchsorted outside the if/elif blocks, adds an 'else: raise KeyError' clause, and changes from np.searchsorted with a list to separate left/right searchsorted calls. The model completely misses the structural refactoring.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix keeps the old structure with searchsorted inside each branch and only adds 'key' to the KeyError. The ground truth restructures the code so t1/t2 are set in if/elif/else branches, then searchsorted is done once outside using side='left' and side='right' separately. These are semantically different \u2014 the ground truth changes the boundary behavior (side='right' for t2 vs i2+1 with side='left'), and the model's fix doesn't achieve the same result.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

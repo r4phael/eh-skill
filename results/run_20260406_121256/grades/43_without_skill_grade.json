@@ -1,0 +1,16 @@
+{
+  "prompt_id": 43,
+  "config": "without_skill",
+  "root_cause": "Python Version Compatibility Issue ",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is caching python_path before os.symlink() succeeds. But the ground truth category is 'Python Version Compatibility Issue' and the fix pattern is 'Exception handling block operations' - the actual fix is the try/except AttributeError pattern for function attribute caching, not a reordering issue.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model proposes reordering code (moving cache assignment after symlink). The ground truth fix pattern is 'Exception handling block operations' - the try/except AttributeError block IS the fix pattern, which the model doesn't recognize as the key change.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed code moves get_ansible_python_path.python_path = python_path to after os.symlink(), but the ground truth code keeps the original ordering (cache before symlink). The model's fix produces different code than the ground truth.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

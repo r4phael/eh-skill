@@ -1,0 +1,15 @@
+{
+  "model": "claude-sonnet-4-6",
+  "max_tokens": 2048,
+  "temperature": 0.0,
+  "prompt_variant": "minimal",
+  "configurations": [
+    "without_skill",
+    "with_skill"
+  ],
+  "n_prompts": 44,
+  "skill_file": "SKILL.md",
+  "catalog_file": "references/catalog.md",
+  "examples_file": "examples/worked-examples-abstract.md",
+  "started_at": "2026-04-07T22:34:31.473824"
+}

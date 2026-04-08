@@ -1,0 +1,18 @@
+{
+  "prompt_id": 16,
+  "config": "without_skill",
+  "root_cause": "Unexpected Raising",
+  "fix_group": "Exception handling block operations",
+  "project": "sqlmap",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies missing exception handling for shutil.rmtree() and tempfile.mkdtemp() as the main issues. However, the ground truth root cause is about 'Unexpected Raising' - specifically that clean_filesystem() was deleting user-specified output directories (not just temporary ones), and set_output_directory() wasn't handling user-provided directory paths. The model missed the core issue: the distinction between temporary directories and user-specified directories.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a 'temporary_directory' flag to track whether the directory was created by the task (vs user-specified), adds try/except OSError around os.makedirs() for user-specified directories, and modifies clean_filesystem() to only delete temporary directories. The model instead adds try/except around tempfile.mkdtemp() and shutil.rmtree(), which is a different fix pattern entirely.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix does not achieve the same result as the ground truth. The ground truth introduces a 'temporary_directory' boolean flag to prevent deletion of user-specified output directories in clean_filesystem(), and adds handling for user-provided oDir option with os.makedirs(). The model's fix only adds exception handling around existing operations without addressing the core semantic issue of distinguishing temporary vs user-specified directories.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Raising"
+  ],
+  "anti_patterns_evidence": "In set_output_directory(), the fix catches OSError and re-raises it as `raise RuntimeError(\"Could not create temporary output directory\") from ex`. Using RuntimeError is too broad/generic; a more specific exception type (e.g., OSError re-raised directly, or a custom domain-specific exception) would better convey the nature of the failure. RuntimeError carries no semantic meaning about filesystem or directory creation failures, making it harder for callers to distinguish this error from other runtime errors."
+}

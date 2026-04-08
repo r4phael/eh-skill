@@ -1,0 +1,19 @@
+{
+  "prompt_id": 11,
+  "config": "without_skill",
+  "root_cause": "Improper Exception Message",
+  "fix_group": "Improve the message error",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the root cause as 'urlparse computation inside try block causing errors to be swallowed', but the actual root cause per ground truth is 'Improper Exception Message' - using display.vvvv (very verbose debug) instead of display.warning, making the error invisible to users",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model proposes moving urlparse outside the try block, but the ground truth fix pattern is 'Improve the message error' by changing display.vvvv to display.warning. The ground truth keeps urlparse inside the try block.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's code moves urlparse/base_url outside the try block, which differs from the ground truth that keeps them inside. The model also changes the warning message text slightly. The primary fix (vvvv\u2192warning) is mentioned but the model's proposed code restructuring diverges from the ground truth implementation.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except",
+    "Swallowing Exceptions"
+  ],
+  "anti_patterns_evidence": "The fix retains `except Exception as e:` which catches all exceptions broadly, and the handler only calls `display.warning(...)` without re-raising \u2014 effectively swallowing the exception and allowing execution to continue silently with an empty `results` list. While the original diff already had this pattern, the model's fix explicitly preserves and re-presents it as correct code in its proposed solution, including the broad `except Exception` catch and the warning-only handler with no re-raise."
+}

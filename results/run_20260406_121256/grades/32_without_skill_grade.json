@@ -1,0 +1,16 @@
+{
+  "prompt_id": 32,
+  "config": "without_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "jax",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the bug as truncated/incomplete code with missing lines and undefined variables. The actual root cause is incorrect re-raising of exceptions \u2014 specifically using `from e` instead of `from None`, which would expose an unrelated internal exception to the user.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix changes `from e` to `from None` in both raise statements to suppress the chained exception context. The model instead focuses on restoring missing code and keeps `from e` in its fix, which is the opposite of what the ground truth does.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix retains `from e` in both raise statements, whereas the ground truth changes both to `from None`. Additionally, the model changes `x.shape` to remain as `x.shape` while the ground truth changes it to `np.shape(x)`. The model's fix does not achieve the same semantic result as the ground truth.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

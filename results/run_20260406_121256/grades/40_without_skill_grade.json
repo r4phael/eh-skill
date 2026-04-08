@@ -1,0 +1,18 @@
+{
+  "prompt_id": 40,
+  "config": "without_skill",
+  "root_cause": "Import-Related Exception",
+  "fix_group": "EH Anti-Patterns",
+  "project": "django-rest-framework",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the bug as 'guardian.shortcuts failing while guardian succeeds causes guardian to be set to None', but the actual root cause is that guardian should only be imported when it's in INSTALLED_APPS - importing it unconditionally causes issues (fix #1712). The model misidentifies the core problem.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a settings.INSTALLED_APPS check before attempting the import, which is the key pattern change. The model instead uses nested try/except blocks with warnings, which is a completely different approach that doesn't match the ground truth fix pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix uses nested try/except with warnings.warn(), while the ground truth checks 'guardian' in settings.INSTALLED_APPS before importing. These are semantically different - the ground truth prevents the import attempt entirely when guardian isn't in INSTALLED_APPS, while the model's fix still attempts the import unconditionally and handles failures differently.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Nested Try-Except Blocks"
+  ],
+  "anti_patterns_evidence": "The fix introduces a nested try-except structure: an inner `try: import guardian.shortcuts / except ImportError: warnings.warn(...)` block nested inside an outer `try: import guardian / except ImportError: guardian = None`. While only two levels deep (not three or more as described in the anti-pattern), the reference document flags this pattern when it produces complex and hard-to-follow exception handling logic. However, strictly speaking the reference requires three or more levels for the anti-pattern, so this is a borderline case. The nesting here is two levels, which is the minimum for nested try-except but below the three-level threshold explicitly cited. Given the threshold, this does not fully meet the documented anti-pattern criteria."
+}

@@ -1,0 +1,19 @@
+{
+  "prompt_id": 18,
+  "config": "without_skill",
+  "root_cause": "Import-Related Exception",
+  "fix_group": "EH Anti-Patterns",
+  "project": "spyder",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that catching only `ImportError` is too narrow and misses other import-time failures like `RuntimeError`, `AttributeError`, or `OSError` that can occur with broken/partial pandas installations.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix uses a bare `except:` clause (catching all exceptions including BaseException) to replace the narrow `ImportError`. The model instead proposes using `except (ImportError, Exception)` or separate `except ImportError` / `except Exception` blocks with warnings \u2014 a different pattern that adds complexity not present in the ground truth.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix is simply replacing `except ImportError:` with bare `except:` and keeping `pd = None`. The model's proposed fix adds warning messages, wraps the spyderlib import in try/except, and uses multiple except clauses \u2014 none of which match the simple bare except pattern of the ground truth. The model's code is semantically different and more complex than the intended fix.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except",
+    "Swallowing Exceptions"
+  ],
+  "anti_patterns_evidence": "The fix introduces 'except (ImportError, Exception) as e: pd = None' which is Too Broad Except (catching Exception alongside ImportError is redundant and overly broad). More critically, both the first block ('except (ImportError, Exception) as e: pd = None') and the second 'except Exception as e: pd = None' (with only a warning) constitute Swallowing Exceptions \u2014 the exception is caught, the library is silently set to None, and execution continues without re-raising, meaning callers have no way to know a broken pandas installation was encountered beyond an optional warning."
+}

@@ -1,0 +1,18 @@
+{
+  "prompt_id": 33,
+  "config": "with_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "streamlit",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that `traceback.print_stack()` prints the current call stack rather than the exception's traceback, and that the exception is silently swallowed. These match the ground truth's concern about incorrect handling action.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model correctly replaces `traceback.print_stack()` with `traceback.print_exc()`, which matches the ground truth fix pattern exactly.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model adds a bare `raise` at the end of the except block, but the ground truth explicitly does NOT re-raise (with comment: 'Can't just re-raise here because co-routines use Tornado exceptions for control flow, which appears to swallow the reraised exception'). The ground truth also removes the `print('EXCEPTION!', e)` line, while the model keeps it. The core fix (print_exc) is correct, but the added `raise` contradicts the ground truth's intentional decision not to re-raise.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "The fix retains `except Exception as e:` which catches all exceptions including unrelated programmer errors (TypeError, AttributeError, etc.). However, this was pre-existing and not introduced by the fix. The fix itself introduces a bare `raise` inside the except block, which is the correct re-raise pattern and not an anti-pattern. The `except Exception` was already present before the fix. Upon strict review of only the *changed* lines: `traceback.print_exc(file=sys.stdout)` and `raise` \u2014 neither of these introduced lines constitutes an anti-pattern. The bare `raise` inside an `except` block is the correct idiom for re-raising. No new anti-patterns are introduced by the fix itself."
+}

@@ -1,0 +1,20 @@
+{
+  "prompt_id": 30,
+  "config": "without_skill",
+  "status": "ok",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "requests",
+  "diff_lines": 2,
+  "diff_files": 1,
+  "prompt_used": "I found an exception handling bug in a Python project. Here is the relevant code:\n\n```python\n    def ok(self):\n        try:\n            self.raise_for_status()\n        except HTTPError:\n            return False\n        return True\n```\n\nPlease identify the exception handling issue and provide the corrected code.",
+  "ground_truth_fix": "    def ok(self):\n        try:\n            self.raise_for_status()\n        except RequestException:\n            return False\n        return True",
+  "ground_truth_fix_group": "Exception type operations",
+  "ground_truth_root_cause": "Wrong Exception Type",
+  "patch": "--- a/requests/models.py\n+++ b/requests/models.py\n@@ -660,7 +660,7 @@ def __nonzero__(self):\n     def ok(self):\n         try:\n             self.raise_for_status()\n-        except HTTPError:\n+        except RequestException:\n             return False\n         return True",
+  "response_text": "## Exception Handling Bug Analysis\n\n### The Problem\n\nThe code catches `HTTPError` but doesn't import or reference it with its full qualified path. More critically, the **fundamental bug** is that it only catches `HTTPError` while silently swallowing the exception — but the real issue depends on context.\n\nLooking at this pattern (common in the `requests` library), the actual bug is that **only `HTTPError` is caught**, but `raise_for_status()` could also raise other exceptions (e.g., `ConnectionError`, `Timeout`, `RequestException`). However, the *most common* bug reported in this pattern is that the **bare `except HTTPError` may reference the wrong exception class** or the method should return `False` for *any* request exception.\n\n### The Specific Bug\n\nThe method catches `HTTPError` but **re-raises nothing and returns `False`** — this is actually intentional for HTTP errors. The real bug is **incomplete exception handling**: other `RequestException` subclasses bubble up unexpectedly, breaking the contract that `ok` should return a boolean.\n\n### Corrected Code\n\n```python\nfrom requests.exceptions import RequestException, HTTPError\n\ndef ok(self):\n    \"\"\"\n    Returns True if the request was successful, False otherwise.\n    Handles all request-related exceptions gracefully.\n    \"\"\"\n    try:\n        self.raise_for_status()\n    except HTTPError:\n        # Specifically catches 4xx and 5xx HTTP error responses\n        return False\n    except RequestException:\n        # Catches all other request exceptions (ConnectionError, Timeout, etc.)\n        return False\n    return True\n```\n\n### Or more concisely:\n\n```python\nfrom requests.exceptions import RequestException\n\ndef ok(self):\n    try:\n        self.raise_for_status()\n    except RequestException:  # Catches HTTPError and all other request exceptions\n        return False\n    return True\n```\n\n### Exception Hierarchy Reference\n\n```\nRequestException          ← Base class (catch-all for requests)\n├── HTTPError             ← 4xx, 5xx responses        ✅ was caught\n├── ConnectionError       ← Network problems          ❌ was NOT caught\n├── Timeout               ← Request timed out         ❌ was NOT caught\n└── TooManyRedirects      ← Redirect loop             ❌ was NOT caught\n```\n\n### Key Takeaways\n\n| Issue | Original Code | Fixed Code |\n|-------|--------------|------------|\n| Catches HTTP errors | ✅ | ✅ |\n| Catches connection errors | ❌ | ✅ |\n| Catches timeouts | ❌ | ✅ |\n| Always returns `bool` | ❌ | ✅ |\n\nThe fix ensures `ok()` **always returns a boolean** and never unexpectedly raises an exception to the caller, which is the expected contract for a method named `ok`.",
+  "input_tokens": 78,
+  "output_tokens": 682,
+  "duration_s": 13.43,
+  "stop_reason": "end_turn"
+}

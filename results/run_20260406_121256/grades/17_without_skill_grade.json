@@ -1,0 +1,16 @@
+{
+  "prompt_id": 17,
+  "config": "without_skill",
+  "root_cause": "Python Version Compatibility Issue ",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that Python 3.6 raises PermissionError (a subclass of OSError) instead of KeyError when accessing shadow file, and that this is a Python version compatibility issue requiring errno-based checking for Python 2 compatibility.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds an OSError handler with errno check after the KeyError handler. The model's proposed fix adds a separate PermissionError handler before KeyError AND keeps the OSError handler - this is a different pattern than the ground truth which only adds the OSError+errno handler.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix adds a PermissionError catch clause that doesn't exist in the ground truth. While functionally it might work in Python 3, the ground truth only adds the OSError+errno check without a separate PermissionError handler. The model's proposed code structure differs from the ground truth by introducing an additional except clause not present in the reference fix.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

@@ -1,0 +1,16 @@
+{
+  "prompt_id": 25,
+  "config": "with_skill",
+  "root_cause": "Improper Finally Block Usage",
+  "fix_group": "Improve the Finally Mechanism",
+  "project": "hanlp",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that placing nvmlShutdown() in the finally block is problematic because it runs even when NVML was never successfully initialized, potentially causing secondary errors that mask the original failure.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model's fix moves nvmlShutdown() from the finally block into the try body, exactly matching the ground truth fix pattern of 'Improve the Finally Mechanism' by removing the finally block and placing the call only on the success path.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The corrected code places nvmlShutdown() inside the try block before the return statement and removes the finally block entirely, which is semantically identical to the ground truth fix shown in the diff.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": "The fix moves nvmlShutdown() from the finally block into the try body. The except Exception clause was already present in the original code and is not introduced by the fix; it serves as a top-level error boundary for GPU detection, logging the failure and returning an empty dict, which is a reasonable fallback. No new anti-patterns are introduced by the change itself."
+}

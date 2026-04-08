@@ -1,0 +1,16 @@
+{
+  "prompt_id": 23,
+  "config": "without_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "sqlmap",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the issue as using a generic `Exception` instead of `TypeError`, but the actual root cause is a missing exception raising condition \u2014 the code doesn't check upfront whether the number of `%s` placeholders matches the number of params, and the raise condition itself is incomplete (it only raises when params are exhausted but not when there are too few `%s` for the params).",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a pre-check condition (`if retVal.count('%s') == len(params)`) and uses regex-based matching for the mismatch case. The model's fix only changes `Exception` to `TypeError`, which doesn't match the ground truth's pattern of 'Improve raising conditions' by adding proper count validation before the loop.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix is semantically different from the ground truth. The ground truth restructures the logic to first check if counts match, then use a simple loop, otherwise use regex-based substitution with proper boundary detection. The model merely changes the exception type while keeping the same flawed logic structure.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

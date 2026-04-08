@@ -1,0 +1,16 @@
+{
+  "prompt_id": 35,
+  "config": "with_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "pandas",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is Python 2 vs Python 3 syntax incompatibility with 'except Exception, e1:'. But the ground truth fix explicitly uses this Python 2 syntax - the actual bug is the incorrect exception handling logic that used 'tup[0] not in ax0' instead of properly using ax0.get_loc() with KeyError handling.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model proposes changing 'except Exception, e1:' to 'except Exception as e1:' and changing ':' to 'slice(None)'. The ground truth fix keeps 'except Exception, e1:' and the ':' syntax, showing this is Python 2 code. The model's fix pattern is wrong.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed code changes the exception binding syntax from Python 2 to Python 3 style, which would be incorrect for this Python 2 codebase. The model completely misses that the actual semantic fix is replacing 'tup[0] not in ax0' with 'ax0.get_loc(tup[0])' wrapped in try/except KeyError.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

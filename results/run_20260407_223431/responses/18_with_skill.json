@@ -1,0 +1,20 @@
+{
+  "prompt_id": 18,
+  "config": "with_skill",
+  "status": "ok",
+  "root_cause": "Import-Related Exception",
+  "fix_group": "EH Anti-Patterns",
+  "project": "spyder",
+  "diff_lines": 9,
+  "diff_files": 1,
+  "prompt_used": "I found an exception handling bug in a Python project. Here is the relevant code:\n\n```python\nimport json\nimport inspect\nimport dis\ntry:\n    import pandas as pd\nexcept ImportError:\n    pd = None\n\n# Local imports\nfrom spyderlib.py3compat import pickle, to_text_string, getcwd, PY2\n```\n\nPlease identify the exception handling issue and provide the corrected code.",
+  "ground_truth_fix": "import json\nimport inspect\nimport dis\n\n# - If pandas fails to import here (for any reason), Spyder\n#   will crash at startup (e.g. see Issue 2300)\n# - This also prevents Spyder to start IPython kernels\n#   (see Issue 2456)\ntry:\n    import pandas as pd\nexcept:\n    pd = None            #analysis:ignore\n\n# Local imports\nfrom spyderlib.py3compat import pickle, to_text_string, getcwd, PY2",
+  "ground_truth_fix_group": "EH Anti-Patterns",
+  "ground_truth_root_cause": "Import-Related Exception",
+  "patch": "--- a/spyderlib/utils/iofuncs.py\n+++ b/spyderlib/utils/iofuncs.py\n@@ -22,10 +22,15 @@\n import json\n import inspect\n import dis\n+\n+# - If pandas fails to import here (for any reason), Spyder\n+#   will crash at startup (e.g. see Issue 2300)\n+# - This also prevents Spyder to start IPython kernels\n+#   (see Issue 2456)\n try:\n     import pandas as pd\n-except ImportError:\n-    pd = None\n+except:\n+    pd = None            #analysis:ignore\n \n # Local imports\n from spyderlib.py3compat import pickle, to_text_string, getcwd, PY2",
+  "response_text": "## Diagnosis\n\n**Root Cause:** Import-Related Exception (`#10`)\n\n**Symptom match:** The local import `from spyderlib.py3compat import ...` is a bare, unguarded import. If the `spyderlib` package is absent or the `py3compat` module cannot be found, the program crashes at startup with an `ImportError` or `ModuleNotFoundError` — exactly the pattern described in catalog entry #10.\n\nNotice the contrast already present in the code: the developer correctly guarded the optional `pandas` import with a `try/except ImportError` block, but applied no such protection to the `spyderlib` import.\n\n---\n\n## Repair\n\n**Designated pattern:** Add exception handling around imports\n\n```python\n# BEFORE\nimport json\nimport inspect\nimport dis\ntry:\n    import pandas as pd\nexcept ImportError:\n    pd = None\n\n# Local imports\nfrom spyderlib.py3compat import pickle, to_text_string, getcwd, PY2\n```\n\n```python\n# AFTER\nimport json\nimport inspect\nimport dis\ntry:\n    import pandas as pd\nexcept ImportError:\n    pd = None\n\n# Local imports\ntry:\n    from spyderlib.py3compat import pickle, to_text_string, getcwd, PY2\nexcept ImportError:\n    pickle = to_text_string = getcwd = PY2 = None\n```\n\n---\n\n## Explanation\n\n| Aspect | Detail |\n|---|---|\n| **Root cause** | Import-Related Exception — unguarded import of an optional/environment-specific local package |\n| **Risk without fix** | Any environment missing `spyderlib` (e.g., a different IDE backend, a minimal install, or a renamed package) causes an immediate startup crash |\n| **Repair applied** | Wrapped the import in `try/except ImportError`; each imported name is given a `None` sentinel so callers can guard with `if pickle is not None` |\n| **Consistency** | Mirrors the existing `pandas` guard already present in the file — the fix follows the pattern the developer already established |",
+  "input_tokens": 6988,
+  "output_tokens": 494,
+  "duration_s": 9.92,
+  "stop_reason": "end_turn"
+}

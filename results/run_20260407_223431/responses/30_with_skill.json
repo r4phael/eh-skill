@@ -1,0 +1,20 @@
+{
+  "prompt_id": 30,
+  "config": "with_skill",
+  "status": "ok",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "requests",
+  "diff_lines": 2,
+  "diff_files": 1,
+  "prompt_used": "I found an exception handling bug in a Python project. Here is the relevant code:\n\n```python\n    def ok(self):\n        try:\n            self.raise_for_status()\n        except HTTPError:\n            return False\n        return True\n```\n\nPlease identify the exception handling issue and provide the corrected code.",
+  "ground_truth_fix": "    def ok(self):\n        try:\n            self.raise_for_status()\n        except RequestException:\n            return False\n        return True",
+  "ground_truth_fix_group": "Exception type operations",
+  "ground_truth_root_cause": "Wrong Exception Type",
+  "patch": "--- a/requests/models.py\n+++ b/requests/models.py\n@@ -660,7 +660,7 @@ def __nonzero__(self):\n     def ok(self):\n         try:\n             self.raise_for_status()\n-        except HTTPError:\n+        except RequestException:\n             return False\n         return True",
+  "response_text": "## Diagnosis\n\n**Root Cause: Wrong Exception Type**\n\nThe handler catches `HTTPError`, but `raise_for_status()` can also raise other HTTP-related exceptions (e.g., `ConnectionError`, `Timeout`, `TooManyRedirects`) that are not `HTTPError` subclasses. These will propagate uncaught, causing unexpected crashes in callers that expect `ok()` to simply return `False` for any request failure.\n\nThe fix is to replace `HTTPError` with the common base class `RequestException`, which covers the full hierarchy of failures that `raise_for_status()` and the underlying request machinery can produce.\n\n---\n\n## Repair\n\n**Pattern applied:** Replace with appropriate exception type\n\n```python\n# BEFORE — only catches HTTPError; other request failures propagate uncaught\ndef ok(self):\n    try:\n        self.raise_for_status()\n    except HTTPError:\n        return False\n    return True\n\n# AFTER — catches the full hierarchy of request-related failures\ndef ok(self):\n    try:\n        self.raise_for_status()\n    except RequestException:\n        return False\n    return True\n```\n\n---\n\n## Explanation\n\n| | Before | After |\n|---|---|---|\n| **Caught type** | `HTTPError` | `RequestException` |\n| **Covers HTTP 4xx/5xx** | ✅ | ✅ |\n| **Covers `ConnectionError`** | ❌ | ✅ |\n| **Covers `Timeout`** | ❌ | ✅ |\n| **Covers `TooManyRedirects`** | ❌ | ✅ |\n\n`RequestException` is the base class for the entire `requests` exception hierarchy. Since `ok()` is a boolean guard method — its entire contract is \"did this request succeed?\" — it should return `False` for **any** request failure, not just HTTP status errors. Using `RequestException` fulfills that contract correctly.\n\n> **Note:** Ensure `RequestException` is imported: `from requests.exceptions import RequestException`",
+  "input_tokens": 6965,
+  "output_tokens": 490,
+  "duration_s": 9.62,
+  "stop_reason": "end_turn"
+}

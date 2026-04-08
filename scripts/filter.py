@@ -1,7 +1,12 @@
 """
 filter.py
 ---------
-Filters the enriched EH bugs dataset and splits it into:
+Filters the enriched EH bugs dataset.
+
+Default (recommended): writes the entire filtered dataset to:
+  - dataset/eval_set.csv
+
+With --split: also produces a skill-examples subset:
   - dataset/skill_examples.csv   (used to build/illustrate the skill)
   - dataset/eval_set.csv         (used to evaluate skill vs. no-skill)
 
@@ -9,7 +14,11 @@ All thresholds and balancing strategy are defined as CONSTANTS below —
 edit them here before running, no need to touch the logic.
 
 Usage:
-  python scripts/filter.py [--input PATH]
+  python scripts/filter.py [--input PATH] [--split]
+
+Flags:
+  --split    Perform stratified train/eval split (produces skill_examples.csv).
+             By default the full filtered dataset is written to eval_set.csv.
 """
 
 import argparse
@@ -51,7 +60,7 @@ ENFORCE_DOMINANT_FIX = True
 #
 # For the paper: 'none' is most ecologically valid; 'cap' is a good compromise.
 BALANCE_STRATEGY    = "cap"
-MAX_EXAMPLES_PER_RC = 60     # used only when BALANCE_STRATEGY = 'cap'
+MAX_EXAMPLES_PER_RC = 5     # used only when BALANCE_STRATEGY = 'cap'
 
 # ── Train / eval split ────────────────────────────────────────────────────────
 # Fraction of examples (per root cause, stratified) used for skill building.
@@ -116,7 +125,7 @@ def stratified_split(df: pd.DataFrame, train_ratio: float, seed: int):
     return pd.concat(train_parts).sort_index(), pd.concat(eval_parts).sort_index()
 
 
-def main(input_path: Path):
+def main(input_path: Path, no_split: bool = True):
     # ── Load ──────────────────────────────────────────────────────────────────
     separator("Step 0 — Load enriched dataset")
     df = pd.read_csv(input_path, index_col=0)
@@ -179,30 +188,42 @@ def main(input_path: Path):
     print(f"Rows before: {before}  →  after: {len(df)}")
     print_dist(df["root_cause_grp"], "Distribution after balancing")
 
-    # ── Step 6: Stratified train / eval split ─────────────────────────────────
-    separator(f"Step 6 — Stratified split ({TRAIN_RATIO:.0%} skill / {1-TRAIN_RATIO:.0%} eval)")
-    df_train, df_eval = stratified_split(df, TRAIN_RATIO, RANDOM_SEED)
+    # ── Step 6: Stratified train / eval split (opt-in via --split) ───────────
+    if no_split:
+        separator("Step 6 — No split: full filtered dataset written to eval set")
+        df_eval = df
+    else:
+        separator(f"Step 6 — Stratified split ({TRAIN_RATIO:.0%} skill / {1-TRAIN_RATIO:.0%} eval)")
+        df_train, df_eval = stratified_split(df, TRAIN_RATIO, RANDOM_SEED)
+        df_train.to_csv(TRAIN_OUT)
 
-    # ── Save ──────────────────────────────────────────────────────────────────
-    df_train.to_csv(TRAIN_OUT)
     df_eval.to_csv(EVAL_OUT)
 
     # ── Summary report ────────────────────────────────────────────────────────
     separator("Summary")
+    total_raw = pd.read_csv(input_path, index_col=0)
     print(f"\n{'Dataset':<35} {'Rows':>5}  {'Root causes':>12}")
     print(f"{'─'*35} {'─'*5}  {'─'*12}")
-    total_raw = pd.read_csv(input_path, index_col=0)
     print(f"{'Raw (enriched input)':<35} {len(total_raw):>5}  {total_raw['root_cause_grp'].nunique():>12}")
     print(f"{'After all filters + balancing':<35} {len(df):>5}  {df['root_cause_grp'].nunique():>12}")
-    print(f"{'  → skill examples (train)':<35} {len(df_train):>5}")
-    print(f"{'  → evaluation set (eval)':<35} {len(df_eval):>5}")
-    print(f"\nSaved:")
-    print(f"  {TRAIN_OUT}")
-    print(f"  {EVAL_OUT}")
-    print_dist(df_train["root_cause_grp"], "Skill examples by root cause")
-    print_dist(df_eval["root_cause_grp"],  "Evaluation set by root cause")
-    separator()
 
+    if no_split:
+        print(f"\nExamples per root cause ({len(df_eval)} total):")
+        rc_counts = df_eval["root_cause_grp"].value_counts()
+        for rc, cnt in rc_counts.items():
+            bar = "█" * (cnt // 5)
+            print(f"  {cnt:4d}  {bar}  {rc}")
+        print(f"\nSaved: {EVAL_OUT}")
+    else:
+        print(f"{'  → skill examples (train)':<35} {len(df_train):>5}")
+        print(f"{'  → evaluation set (eval)':<35} {len(df_eval):>5}")
+        print(f"\nSaved:")
+        print(f"  {TRAIN_OUT}")
+        print(f"  {EVAL_OUT}")
+        print_dist(df_train["root_cause_grp"], "Skill examples by root cause")
+        print_dist(df_eval["root_cause_grp"],  "Evaluation set by root cause")
+
+    separator()
     print(f"\nActive constants:")
     print(f"  MAX_DIFF_LINES       = {MAX_DIFF_LINES}")
     print(f"  MAX_DIFF_FILES       = {MAX_DIFF_FILES}")
@@ -211,8 +232,9 @@ def main(input_path: Path):
     print(f"  BALANCE_STRATEGY     = {BALANCE_STRATEGY!r}")
     if BALANCE_STRATEGY == "cap":
         print(f"  MAX_EXAMPLES_PER_RC  = {MAX_EXAMPLES_PER_RC}")
-    print(f"  TRAIN_RATIO          = {TRAIN_RATIO}")
-    print(f"  RANDOM_SEED          = {RANDOM_SEED}")
+    if not no_split:
+        print(f"  TRAIN_RATIO          = {TRAIN_RATIO}")
+        print(f"  RANDOM_SEED          = {RANDOM_SEED}")
 
 
 if __name__ == "__main__":
@@ -220,5 +242,7 @@ if __name__ == "__main__":
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", default=INPUT_PATH, type=Path,
                         help="Path to enriched CSV (output of collect.py)")
+    parser.add_argument("--split", action="store_true",
+                        help="Perform stratified train/eval split (produces skill_examples.csv)")
     args = parser.parse_args()
-    main(args.input)
+    main(args.input, no_split=not args.split)

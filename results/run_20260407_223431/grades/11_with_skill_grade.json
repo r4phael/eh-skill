@@ -1,0 +1,16 @@
+{
+  "prompt_id": 11,
+  "config": "with_skill",
+  "root_cause": "Improper Exception Message",
+  "fix_group": "Improve the message error",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies the issue as an 'Improper Exception Message' with a typo 'retrive' instead of 'retrieve', which matches the ground truth category.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model proposes fixing the error message text, which matches the ground truth fix pattern of 'Improve the message error'.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model only fixes the typo ('retrive' -> 'retrieve') but misses two other important changes in the ground truth: (1) changing display.vvvv() to display.warning() for appropriate severity, and (2) the URL construction fix using urlparse to extract base_url to avoid the /api path duplication issue. The ground truth fix is substantially more comprehensive than just fixing a typo.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

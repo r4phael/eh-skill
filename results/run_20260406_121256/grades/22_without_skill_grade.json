@@ -1,0 +1,18 @@
+{
+  "prompt_id": 22,
+  "config": "without_skill",
+  "root_cause": "Import-Related Exception",
+  "fix_group": "EH Anti-Patterns",
+  "project": "spyder",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies issues with exec string concatenation and incomplete try-except blocks, but misses the actual root cause: the imports of numpy, scipy, matplotlib, and pylab are not wrapped in try-except blocks, meaning if any of these optional/conditional imports fail with ImportError, the entire script crashes. The ground truth fix is about wrapping these top-level imports in try-except ImportError blocks.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix wraps each major import (from pylab, numpy, scipy, matplotlib) in individual try-except ImportError blocks with boolean flags (has_numpy, has_scipy, has_matplotlib) to track availability. The model's fix does not do this \u2014 it keeps the bare imports without try-except protection and instead focuses on fixing exec_print and adding more verbose error messages for guiqwt.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's corrected code still has bare imports like 'import numpy as np', 'import scipy as sp', etc. without try-except protection. The ground truth wraps each in try-except ImportError and uses conditional logic to build the version string. The model's fix is semantically different and would still crash if any of these packages are missing.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "In the newly introduced `exec_print` function: `except Exception as e:` catches all exceptions including unrelated bugs (e.g., MemoryError, TypeError). Only specific exceptions like `IOError` or `OSError` would be expected from a `print()` call. This is a top-level utility function, not a true top-level error boundary, so the broad catch is not justified by context."
+}

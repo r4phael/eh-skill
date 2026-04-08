@@ -1,0 +1,16 @@
+{
+  "prompt_id": 16,
+  "config": "with_skill",
+  "root_cause": "Unexpected Raising",
+  "fix_group": "Exception handling block operations",
+  "project": "sqlmap",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies 'unhandled exception in shutil.rmtree' as the root cause, but the ground truth fix reveals the actual bug is more complex: the code doesn't handle user-specified output directories (oDir option), doesn't create them if missing, and incorrectly deletes non-temporary directories. The real issue is that clean_filesystem deletes directories it shouldn't (user-specified ones), not just that rmtree might fail on missing paths.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model adds a try/except around shutil.rmtree, but the ground truth fix uses a completely different pattern: adding a 'temporary_directory' flag to track whether the directory was created by the task, adding os.makedirs with try/except in set_output_directory, and conditioning clean_filesystem on both output_directory AND temporary_directory. The model's fix pattern doesn't match the ground truth's approach.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix only wraps shutil.rmtree in try/except, while the ground truth fix: (1) adds temporary_directory tracking flag, (2) handles user-specified oDir by creating it with os.makedirs if needed, (3) only cleans up directories that were temporarily created by the task. The model's fix is semantically different and incomplete \u2014 it would still delete user-specified output directories, which is the core bug.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

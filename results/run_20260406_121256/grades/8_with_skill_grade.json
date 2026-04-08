@@ -1,0 +1,16 @@
+{
+  "prompt_id": 8,
+  "config": "with_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "cython",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the parser was missing a validation check after parsing the parenthesized item list \u2014 it didn't verify that `)` was followed by `:`, causing false positive bracket parsing for expressions like `(cm1_getter if use_first else cm2_getter)()`",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the exact same fix pattern: adding `if s.sy != \":\":` followed by `s.error(\"\")` inside the bracketed parse block, which matches the ground truth fix pattern of adding a raise condition",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's corrected code is semantically identical to the ground truth fix \u2014 it adds the same `if s.sy != \":\":` check with `s.error(\"\")` in the same location within `p_with_items`, and includes the same test function `manager_from_ternary` in the test file",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

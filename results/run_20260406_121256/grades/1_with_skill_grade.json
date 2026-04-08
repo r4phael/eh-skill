@@ -1,0 +1,16 @@
+{
+  "prompt_id": 1,
+  "config": "with_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "chalice",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that create_role() leaves a partially-created role when put_role_policy() raises MalformedPolicyDocumentException (resource leak / unhandled exception), and also correctly identifies the deployer.py issue with missing condition for autogen_policy=False case.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model proposes wrapping put_role_policy() in a try/except block, catching MalformedPolicyDocumentException, calling delete_role() for cleanup, and re-raising \u2014 exactly matching the ground truth fix pattern. It also identifies the need for adding a raise condition and improving error messages in deployer.py.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The code shown in the AFTER block for awsclient.py is semantically identical to the ground truth: try/except around put_role_policy, catch MalformedPolicyDocumentException, call self.delete_role(name=name), raise e. The deployer.py fix description also matches the ground truth logic with autogen_policy check and ValueError handling.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

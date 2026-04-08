@@ -1,0 +1,16 @@
+{
+  "prompt_id": 38,
+  "config": "with_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "numpy",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies this as a 'Wrong Exception Type' bug, noting that raising ValueError for a type incompatibility is semantically wrong and TypeError is the correct exception type.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model's fix matches the ground truth: replacing the overflow-detection logic with np.can_cast(..., casting='same_kind') and raising TypeError instead of ValueError, plus updating the test to use behavioral assertions instead of assert_raises.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's code fix for arraysetops.py is semantically identical to the ground truth \u2014 same np.can_cast check, same TypeError with same message, same restructuring of to_begin/to_end handling. The test update also matches the ground truth pattern.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

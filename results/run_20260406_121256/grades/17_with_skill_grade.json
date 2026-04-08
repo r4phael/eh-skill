@@ -1,0 +1,16 @@
+{
+  "prompt_id": 17,
+  "config": "with_skill",
+  "root_cause": "Python Version Compatibility Issue ",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that Python 3.6+ raises OSError/PermissionError instead of KeyError when reading shadow files without sufficient privileges, and that the existing handler only catches KeyError, causing the OSError to propagate uncaught on Python 3.6+.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model correctly identifies the fix pattern as adding a new except OSError handler after the existing KeyError handler, with an errno guard to only catch permission-related errors and a bare raise for other OSError variants.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's corrected code is semantically identical to the ground truth fix: adds 'import errno' at the top, adds 'except OSError as e' block after 'except KeyError', checks 'e.errno in (errno.EACCES, errno.EPERM)' and returns passwd/expires, with a bare 'raise' for other OSError cases.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

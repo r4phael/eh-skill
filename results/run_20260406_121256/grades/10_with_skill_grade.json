@@ -1,0 +1,18 @@
+{
+  "prompt_id": 10,
+  "config": "with_skill",
+  "root_cause": "Improper Exception Message",
+  "fix_group": "Improve the message error",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that 'except Exception' discards all diagnostic information and that error messages are inadequate, which aligns with the 'Improper Exception Message' root cause category.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the 'Improve the message error' pattern by adding 'as e' to the Exception clause and including the exception details in the error message, matching the ground truth's approach.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix uses 'str(e)' instead of the ground truth's 'to_text(e)' from 'ansible.module_utils._text', and doesn't import 'to_text'. The model also doesn't include the specific operation names in the error messages (e.g., 'Failed GET operation against Redfish API server') that the ground truth uses. The model uses generic 'Unknown error: %s' messages instead of the operation-specific messages in the ground truth. These are meaningful semantic differences in the error messages produced.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "The fix preserves and explicitly modifies `except Exception as e:` in all four methods (get_request, post_request, patch_request, delete_request). While the original code already had `except Exception:`, the fix actively touches these clauses (adding `as e` and changing the message), meaning the fix itself introduces/reinforces the too-broad except pattern. However, the comment 'Almost all errors should be caught above, but just in case' and the context of a network utility module suggest this may be an intentional last-resort boundary. That said, `except Exception` at this non-top-level position still catches unrelated programmer errors (e.g., TypeError, AttributeError) and masks them as 'Unknown error', which is the classic Too Broad Except anti-pattern."
+}

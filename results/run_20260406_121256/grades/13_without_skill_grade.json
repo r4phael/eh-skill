@@ -1,0 +1,16 @@
+{
+  "prompt_id": 13,
+  "config": "without_skill",
+  "root_cause": "Improper Finally Block Usage",
+  "fix_group": "Improve the Finally Mechanism",
+  "project": "freqtrade",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that Trade.rollback() is called before the try block, meaning if it raises an exception, the context variable and session cleanup in the finally block will never execute \u2014 correctly identifying improper finally block usage.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model's fix moves Trade.rollback() inside the try block so the finally clause always executes cleanup, which matches the ground truth pattern of improving the finally mechanism.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's code moves Trade.rollback() inside the try block while keeping the finally block with Trade.session.remove() and _request_id_ctx_var.reset(ctx_token), which is semantically equivalent to the ground truth fix. The structure matches: ctx_token set before try, rollback inside try, yield inside try, cleanup in finally.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

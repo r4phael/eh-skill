@@ -1,0 +1,16 @@
+{
+  "prompt_id": 31,
+  "config": "with_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "pytest",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies both issues: (1) missing validation/exception raising in register_assert_rewrite for non-string arguments, and (2) incorrect handling when pytest_plugins is a plain string instead of a list.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies 'Add raise condition' for the first fix (iterating over names and raising TypeError for non-strings) and 'Modify exception handling logic' for the second fix (normalizing string to list). Both match the ground truth fix patterns.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "Fix 1 code is identical to ground truth. Fix 2 is cut off in the response but the model shows the correct approach ('if isinstance(plugins, str): plugins = [plugins]') before the truncation, and the explanation confirms the correct semantic understanding.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

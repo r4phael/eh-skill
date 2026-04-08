@@ -1,0 +1,16 @@
+{
+  "prompt_id": 40,
+  "config": "with_skill",
+  "root_cause": "Import-Related Exception",
+  "fix_group": "EH Anti-Patterns",
+  "project": "django-rest-framework",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that grouping guardian.shortcuts with import guardian in a single try/except means a failure in the sub-module silently sets guardian = None even when guardian itself was successfully imported.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a conditional check ('if guardian in INSTALLED_APPS') before attempting the import, and keeps guardian = None as a default before the try block. The model's fix simply removes the guardian.shortcuts import, which is a different approach that doesn't match the ground truth pattern of checking INSTALLED_APPS.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix initializes guardian = None before the try block, conditionally imports only when 'guardian' is in INSTALLED_APPS, and uses 'except ImportError: pass' (not setting guardian = None again). The model's fix just removes guardian.shortcuts without the INSTALLED_APPS check, which is semantically different \u2014 it would still attempt to import guardian regardless of whether it's in INSTALLED_APPS, missing the key behavioral change in the ground truth.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

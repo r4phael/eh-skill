@@ -1,0 +1,16 @@
+{
+  "prompt_id": 15,
+  "config": "without_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "salt",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies a format string IndexError ({1} vs {0}) as the main bug, but the ground truth shows the real issue is that user existence checks and path construction are duplicated/scattered across functions, and the fix is to extract a _get_config_file helper that raises CommandExecutionError, with callers handling that exception properly.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix introduces a new _get_config_file() helper function and wraps calls to it in try/except CommandExecutionError blocks where appropriate. The model's fix instead focuses on correcting a format string index and adding a bare try/except for file reading, which is a completely different pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix does not create the _get_config_file helper, does not refactor the duplicated user info lookups, and does not add the try/except CommandExecutionError wrapper around _get_config_file calls. The semantic behavior is fundamentally different from the ground truth fix.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

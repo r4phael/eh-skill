@@ -1,0 +1,19 @@
+{
+  "prompt_id": 2,
+  "config": "without_skill",
+  "root_cause": "API-Related Exception Handling Errors ",
+  "fix_group": "Improve raising conditions",
+  "project": "awx",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that 'raise X from Y' syntax is a SyntaxError in Python 2 and that raise_from() from ansible.module_utils.six provides Python 2/3 compatible exception chaining.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model correctly applies the fix pattern of replacing 'raise X from Y' with 'raise_from(X, Y)' and importing raise_from from ansible.module_utils.six, matching the ground truth fix exactly.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's code fixes are semantically equivalent to the ground truth \u2014 it imports raise_from and replaces all instances of 'raise X from e' with 'raise_from(X, e)' in both controller.py and schedule_rrule.py, matching the ground truth diff exactly. The model also mentions additional files not in the diff, but the core fixes match.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except",
+    "Too Broad Raising"
+  ],
+  "anti_patterns_evidence": "1. Too Broad Except: Multiple locations use 'except Exception as e:' where more specific exceptions would be appropriate \u2014 e.g., catching Exception for date parsing (likely ValueError/TypeError), for on_the splitting (likely ValueError), and for config file loading. 2. Too Broad Raising: In the month_day_number validation block, 'raise Exception()' is used as a sentinel to trigger the outer except handler, which is a bare Exception raise used as control flow rather than a meaningful error type."
+}

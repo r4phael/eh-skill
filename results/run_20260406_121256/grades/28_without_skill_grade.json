@@ -1,0 +1,16 @@
+{
+  "prompt_id": 28,
+  "config": "without_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "celery",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that `r.get()` in `_on_ready()` uses `propagate=True` by default, so a failed task would raise an exception during cache-building, preventing `on_ready()` from being called and ignoring the caller's `propagate=False` setting.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model's fix matches the ground truth: remove `_cache` initialization, remove the eager `[r.get() for r in self.results]` call in `_on_ready()`, and remove the `_cache` check in `get()`, delegating directly to `join`/`join_native` with the caller's `propagate` parameter.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's corrected code is semantically identical to the ground truth fix \u2014 it removes all three `_cache`-related lines and keeps `on_ready()` called unconditionally within the `is_async` block, matching the diff exactly.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

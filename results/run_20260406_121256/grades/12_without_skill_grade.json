@@ -1,0 +1,16 @@
+{
+  "prompt_id": 12,
+  "config": "without_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "gensim",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that 'p > 0' and 'p <= 0' are exhaustive conditions making the else branch unreachable dead code, which is the core exception handling issue.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth keeps 'elif p <= 0' unchanged (the raise ValueError remains unreachable for normal floats), while the model changes the condition to 'elif p < 0' with a separate 'elif p == 0' case. The model's fix pattern diverges from the ground truth which accepts the original structure.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix changes 'elif p <= 0' to 'elif p < 0' and adds 'elif p == 0: return 0.5', which differs from the ground truth that keeps 'elif p <= 0: return exp(p) / (1 + exp(p))'. While mathematically equivalent for p==0 (exp(0)/(1+exp(0)) = 0.5), the ground truth does not make this split, and the model adds an error message to ValueError which the ground truth doesn't have.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

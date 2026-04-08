@@ -1,0 +1,16 @@
+{
+  "prompt_id": 31,
+  "config": "without_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "pytest",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is `repr(names)` vs `repr(name)` in the error message, but the actual bug is that the type checking block (raise TypeError condition) was entirely missing, and that `consider_module` didn't handle string `pytest_plugins`. The model misidentified a non-existent message formatting issue as the root cause.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix pattern is 'Improve raising conditions' - adding a new TypeError raise block that didn't exist. The model proposes changing `repr(names)` to `repr(name)` which is a message improvement, not adding a missing raise condition. The model also completely misses the `consider_module` string handling fix.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix changes `repr(names)` to `repr(name)`, but the ground truth uses `repr(names)` intentionally. The model's code is semantically different from the ground truth and misses the `consider_module` fix (`if isinstance(plugins, str): plugins = [plugins]`) entirely.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

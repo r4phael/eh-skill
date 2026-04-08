@@ -1,0 +1,16 @@
+{
+  "prompt_id": 0,
+  "config": "without_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "pandas",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model misidentifies the root cause. It focuses on 'bare KeyError with no message' and searchsorted side parameter issues, rather than identifying the actual bug: the original code raised KeyError unconditionally at the end (after the if/elif blocks each returned early), but the refactored code needed to move the raise into an else clause to avoid raising after valid branches set t1/t2 without returning.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model's proposed fix adds `raise KeyError(reso)` with a message, but the ground truth fix uses bare `raise KeyError` (no argument). The ground truth fix pattern is about restructuring the control flow (moving raise into else clause), not about improving the error message. The model focuses on adding a message to KeyError rather than the structural fix.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's code uses `raise KeyError(reso)` while the ground truth uses `raise KeyError` (bare). While the structural refactoring (else clause + common stamps/searchsorted code) matches the ground truth, the KeyError instantiation differs. More importantly, the model's analysis is confused and doesn't correctly identify that the fix is semantically equivalent to the ground truth's restructuring of the if/elif/else with shared return logic.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

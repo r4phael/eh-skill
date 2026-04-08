@@ -1,0 +1,16 @@
+{
+  "prompt_id": 35,
+  "config": "without_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "pandas",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model misidentifies the bug direction - it claims `except Exception, e1:` is the bug (Python 2 syntax needing fix), but in the ground truth, `except Exception, e1:` IS the fix. The real bug was the original `except Exception:` without capturing the exception, combined with the flawed `tup[0] not in ax0` check.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model proposes changing `except Exception, e1:` to `except Exception as e1:`, but the ground truth uses `except Exception, e1:` as the corrected form. The model also incorrectly changes `(('a', 'foo'), :)` to use `slice(None)` when the ground truth keeps the `:` syntax.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "While `except Exception as e1: raise e1` is semantically equivalent to `except Exception, e1: raise e1` in terms of behavior, the model's fix for the test file changes `(('a', 'foo'), :)` to `(('a', 'foo'), slice(None))` which differs from the ground truth that keeps the original `:` syntax. The model's overall fix direction is inverted from what the ground truth shows.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

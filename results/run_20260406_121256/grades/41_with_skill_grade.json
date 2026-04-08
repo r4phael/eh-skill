@@ -1,0 +1,16 @@
+{
+  "prompt_id": 41,
+  "config": "with_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "flair",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the bare `except:` was masking errors from a fundamentally broken algorithm, and that the try/except was used to paper over incorrect offset computation rather than handle a genuinely exceptional condition.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model's fix matches the ground truth pattern: replacing the try/except-based word-split approach with a character-by-character walk that computes offsets directly, eliminating the need for exception handling entirely.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix is semantically equivalent to the ground truth diff code, but the model correctly notes that `print(word)` is a debug artifact that should not be included \u2014 however, the ground truth fix actually DOES include `print(word)` (it's present in the ground truth code shown). The model omits it in the 'AFTER' block. This is a minor discrepancy, but more importantly the model's fix is otherwise semantically correct. However, since the ground truth includes `print(word)` and the model explicitly excludes it calling it a 'debug artifact', the fix is not fully semantically equivalent to the ground truth as provided.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

@@ -1,0 +1,16 @@
+{
+  "prompt_id": 27,
+  "config": "without_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "sentry",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the bug as a missing space/period between concatenated string literals (a message formatting issue), but the ground truth category is 'Incorrect Re-raising of Exceptions' / 'Improve raising conditions'. The model focuses on the string concatenation cosmetic issue rather than the exception handling logic itself.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix pattern is 'Improve raising conditions', which relates to when/how exceptions are raised. The model's fix pattern focuses on correcting string literal concatenation and formatting, which is a surface-level change rather than addressing the raising condition logic.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's actual code fix produces the same corrected error messages as the ground truth: 'Could not fetch project list from Jira. Ensure that Jira is available and your account is still active.' and the second message is also correctly formatted. The code changes are semantically equivalent to the ground truth diff.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

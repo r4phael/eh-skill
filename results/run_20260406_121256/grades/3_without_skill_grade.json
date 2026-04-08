@@ -1,0 +1,18 @@
+{
+  "prompt_id": 3,
+  "config": "without_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "numpy",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model incorrectly identifies the bug as potentially a NameError due to 'msg' not being defined, and gets confused about AssertionError propagation. The actual root cause is that the original code was missing a condition to raise AssertionError when both values are NaT but have different dtypes (datetime vs timedelta) \u2014 a missing exception raising condition.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model's fix for utils.py does add the raise condition (raise AssertionError when dtypes don't match), which matches the ground truth fix pattern of 'Improve raising conditions'. However, the model unnecessarily adds a call to build_err_msg which isn't in the ground truth.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix for utils.py adds an unnecessary call to build_err_msg that isn't in the ground truth (the ground truth simply uses the existing `msg` variable). Additionally, for test_multiarray.py, the model reverts to the old approach instead of keeping the new version-check approach shown in the ground truth. The fix is not semantically equivalent to the ground truth.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "In the restored `ret_and_exc` helper: `except Exception as e: return None, (type(e), e.args)` \u2014 the fix reintroduces catching the broad `Exception` type instead of specific exceptions like `TypeError` or `ValueError` that would be expected from format operations."
+}

@@ -1,0 +1,19 @@
+{
+  "prompt_id": 39,
+  "config": "with_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies the root cause in dataloader.py as set modification during iteration ('RuntimeError: Set changed size during iteration'), and correctly identifies the get_path() issue as fragile hasattr chains that miss AttributeError cases, matching the ground truth's 'Incorrect Handling Action' and 'Exception handling block operations' categories.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model correctly identifies all fix patterns: materializing list() snapshot for dataloader.py, replacing hasattr chains with try/except AttributeError in get_path(), adding hasattr guard in get_search_path() list comprehension, and removing dead code action_names=[]. These all match the ground truth diff.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's analysis of all fixes matches the ground truth exactly: 'for f in list(self._tempfiles)' for dataloader.py, try/except AttributeError pattern for get_path() in base.py, hasattr guard for _role_path in get_search_path(), and removal of action_names=[]. The model correctly describes the semantics of each fix without introducing any deviations from the ground truth.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Nested Try-Except Blocks",
+    "Swallowing Exceptions"
+  ],
+  "anti_patterns_evidence": "In get_path(), the fix introduces a nested try-except structure: an outer 'try: path = ...' with 'except AttributeError:' containing an inner 'try: path = ...' with 'except AttributeError: pass'. The innermost handler is a bare pass \u2014 swallowing the AttributeError silently with no logging, re-raise, or recovery action beyond returning an empty string."
+}

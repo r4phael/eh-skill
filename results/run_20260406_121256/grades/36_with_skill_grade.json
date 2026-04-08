@@ -1,0 +1,16 @@
+{
+  "prompt_id": 36,
+  "config": "with_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "psutil",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies this as a 'Missing Exception Raising Condition' bug about obscure OS errors on unsupported kernels. However, the ground truth category is 'Wrong Raise Type' \u2014 the issue is that the wrong exception type would be raised (an OS error instead of NotImplementedError). The model mischaracterizes the root cause as a missing condition rather than a wrong exception type.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model correctly identifies and applies the 'Improve raising conditions' pattern \u2014 adding a module-level guard that replaces the method with a NotImplementedError stub when /proc/PID/io is not available. This matches the ground truth fix pattern exactly.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's proposed code fix is identical to the ground truth fix: it adds `if not os.path.exists('/proc/%s/io' % os.getpid()):` followed by a method override that raises `NotImplementedError('/proc/PID/io is not available')`. The code is semantically equivalent and achieves the same result.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

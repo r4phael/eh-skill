@@ -1,0 +1,16 @@
+{
+  "prompt_id": 28,
+  "config": "with_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "celery",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the caching mechanism in `_on_ready` calls `r.get()` without `propagate=False`, causing failures when tasks raise exceptions, and that the cache bypass in `get()` ignores caller arguments like `propagate=False`.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model correctly identifies that the fix removes the flawed caching layer entirely (`self._cache = None`, `self._cache = [r.get() for r in self.results]`, and the `if self._cache is not None: return self._cache` check), matching the ground truth fix pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's response is cut off before showing the actual corrected code. The 'AFTER' section starts but is incomplete, so we cannot confirm the full corrected implementation was provided, even though the analysis is correct.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

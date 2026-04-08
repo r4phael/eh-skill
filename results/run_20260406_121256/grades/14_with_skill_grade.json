@@ -1,0 +1,16 @@
+{
+  "prompt_id": 14,
+  "config": "with_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The ground truth category is 'Wrong Exception Type' suggesting the issue is about catching the wrong exception type. The model identifies it as a Python 2/3 syntax compatibility issue with 'except Exception, e:' syntax, which is a different root cause.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix keeps 'except Exception, e:' (Python 2 syntax) unchanged, indicating the project is Python 2. The model changes it to 'except Exception as e:' which is not what the ground truth does. The fix pattern should be about exception type operations, not syntax changes.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model correctly adds LC_MESSAGES in both files, but incorrectly changes 'except Exception, e:' to 'except Exception as e:'. The ground truth preserves the Python 2 comma syntax, meaning the model's fix introduces a change not present in the ground truth and would break Python 2 compatibility.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": "The fix changes 'except Exception, e:' to 'except Exception as e:' \u2014 this preserves a pre-existing 'Too Broad Except' pattern, but does not introduce it. The surrounding code (self.fail_json) acts as a top-level error boundary for locale validation, making 'except Exception' contextually acceptable. No new anti-patterns are introduced by the fix itself."
+}

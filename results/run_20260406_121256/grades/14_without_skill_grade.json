@@ -1,0 +1,16 @@
+{
+  "prompt_id": 14,
+  "config": "without_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is 'except Exception, e:' Python 2 syntax being broken in Python 3, but the ground truth keeps this syntax unchanged - the actual fix is simply adding LC_MESSAGES environment variable to ensure locale consistency",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model changes 'except Exception, e:' to 'except Exception as e:', but the ground truth fix does NOT change the exception syntax at all - it only adds LC_MESSAGES to the environment dictionaries",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix introduces a syntax change ('except Exception as e:') that is not in the ground truth, making it semantically different. The ground truth preserves the Python 2 exception syntax while only adding LC_MESSAGES entries",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": "The fix only changes `except Exception, e:` to `except Exception as e:`, which is a syntax correction. The `except Exception` catch is pre-existing and not introduced by the fix. Furthermore, the handler calls `self.fail_json(...)` rather than swallowing the exception, making it a reasonable top-level error boundary pattern. No new anti-patterns are introduced by the fix itself."
+}

@@ -1,0 +1,16 @@
+{
+  "prompt_id": 24,
+  "config": "without_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is 'swallowed exceptions' and that the fix should remove the try/except block entirely. But the ground truth shows the fix IS the try/except block \u2014 the original code had NO exception handling, and the fix ADDS it. The model misidentifies the direction of the bug.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model proposes removing the try/except block ('AFTER (corrected): self._task.post_validate(templar=templar)'), but the ground truth fix is to ADD the try/except block with exactly the pattern shown in the diff. The model's fix is the opposite of what's needed.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed fix removes the exception handling entirely, which is semantically opposite to the ground truth fix that adds try/except with AnsibleError re-raise and generic Exception conversion to a failed dict return.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

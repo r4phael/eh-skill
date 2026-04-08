@@ -1,0 +1,16 @@
+{
+  "prompt_id": 10,
+  "config": "with_skill",
+  "root_cause": "Improper Exception Message",
+  "fix_group": "Improve the message error",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies 'Improper Exception Message' as the root cause, noting that error messages are unhelpful. However, it focuses on the URLError handler's e.reason rather than the bare 'except Exception' clause that the ground truth fixes.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix improves the 'except Exception' handlers by binding the exception ('as e'), importing to_text, and providing operation-specific messages. The model instead changes the URLError handlers (e.reason -> e) and leaves the 'except Exception' handlers unchanged with 'Unknown error'.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix modifies the URLError handlers (changing e.reason to e) while the ground truth fix modifies the bare 'except Exception' handlers to capture the exception and provide meaningful messages. The model completely misses the actual fix target and leaves 'except Exception: return {\"msg\": \"Unknown error\"}' unchanged.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": "The fix only changes `e.reason` to `e` in the URLError handlers. The `except Exception` blocks were pre-existing and unchanged by the fix. The changed lines themselves introduce no new anti-patterns."
+}

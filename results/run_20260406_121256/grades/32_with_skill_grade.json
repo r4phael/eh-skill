@@ -1,0 +1,16 @@
+{
+  "prompt_id": 32,
+  "config": "with_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "jax",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that 'from e' references an unbound variable and that the exception chaining is incorrect, matching the ground truth's 'Incorrect Re-raising of Exceptions' category.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model removes 'from e' entirely, resulting in plain 'raise ValueError(...)'. The ground truth fix uses 'raise ValueError(...) from None', which explicitly suppresses exception chaining context. These are semantically different: 'from None' suppresses any implicit exception context, while removing 'from e' entirely still allows implicit chaining if there's an active exception.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix produces 'raise ValueError(...)' without 'from None', while the ground truth uses 'raise ValueError(...) from None'. Additionally, the model misses the change from 'x.shape' to 'np.shape(x)' in the lines1 list comprehension. Both differences make the fix not semantically equivalent to the ground truth.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

@@ -1,0 +1,212 @@
+{
+  "overall": {
+    "with_skill": {
+      "n": 44,
+      "root_cause_acc": 0.614,
+      "fix_pattern_acc": 0.636,
+      "fix_semantic_acc": 0.409,
+      "anti_pattern_rate": 0.227
+    },
+    "without_skill": {
+      "n": 44,
+      "root_cause_acc": 0.318,
+      "fix_pattern_acc": 0.25,
+      "fix_semantic_acc": 0.136,
+      "anti_pattern_rate": 0.341
+    }
+  },
+  "by_root_cause": {
+    "Incorrect Re-raising of Exceptions ": {
+      "with_skill": {
+        "n": 4,
+        "root_cause_acc": 0.75,
+        "fix_pattern_acc": 0.75,
+        "fix_semantic_acc": 0.25,
+        "anti_pattern_rate": 0.0
+      },
+      "without_skill": {
+        "n": 4,
+        "root_cause_acc": 0.25,
+        "fix_pattern_acc": 0.25,
+        "fix_semantic_acc": 0.5,
+        "anti_pattern_rate": 0.0
+      }
+    },
+    "Improper Exception Message": {
+      "with_skill": {
+        "n": 5,
+        "root_cause_acc": 0.4,
+        "fix_pattern_acc": 0.6,
+        "fix_semantic_acc": 0.2,
+        "anti_pattern_rate": 0.2
+      },
+      "without_skill": {
+        "n": 5,
+        "root_cause_acc": 0.2,
+        "fix_pattern_acc": 0.2,
+        "fix_semantic_acc": 0.2,
+        "anti_pattern_rate": 0.4
+      }
+    },
+    "Missing Exception Raising Condition": {
+      "with_skill": {
+        "n": 5,
+        "root_cause_acc": 0.6,
+        "fix_pattern_acc": 0.6,
+        "fix_semantic_acc": 0.4,
+        "anti_pattern_rate": 0.0
+      },
+      "without_skill": {
+        "n": 5,
+        "root_cause_acc": 0.2,
+        "fix_pattern_acc": 0.2,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.2
+      }
+    },
+    "Improper Finally Block Usage": {
+      "with_skill": {
+        "n": 2,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 1.0,
+        "fix_semantic_acc": 1.0,
+        "anti_pattern_rate": 0.0
+      },
+      "without_skill": {
+        "n": 2,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 0.5,
+        "fix_semantic_acc": 0.5,
+        "anti_pattern_rate": 0.5
+      }
+    },
+    "Wrong Exception Type": {
+      "with_skill": {
+        "n": 3,
+        "root_cause_acc": 0.333,
+        "fix_pattern_acc": 0.333,
+        "fix_semantic_acc": 0.333,
+        "anti_pattern_rate": 0.333
+      },
+      "without_skill": {
+        "n": 3,
+        "root_cause_acc": 0.0,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.333
+      }
+    },
+    "Unhandled Exception": {
+      "with_skill": {
+        "n": 5,
+        "root_cause_acc": 0.8,
+        "fix_pattern_acc": 0.6,
+        "fix_semantic_acc": 0.4,
+        "anti_pattern_rate": 0.4
+      },
+      "without_skill": {
+        "n": 5,
+        "root_cause_acc": 0.6,
+        "fix_pattern_acc": 0.4,
+        "fix_semantic_acc": 0.2,
+        "anti_pattern_rate": 0.4
+      }
+    },
+    "Unexpected Raising": {
+      "with_skill": {
+        "n": 3,
+        "root_cause_acc": 0.333,
+        "fix_pattern_acc": 0.333,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.0
+      },
+      "without_skill": {
+        "n": 3,
+        "root_cause_acc": 0.333,
+        "fix_pattern_acc": 0.333,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.333
+      }
+    },
+    "Python Version Compatibility Issue ": {
+      "with_skill": {
+        "n": 2,
+        "root_cause_acc": 0.5,
+        "fix_pattern_acc": 1.0,
+        "fix_semantic_acc": 0.5,
+        "anti_pattern_rate": 0.5
+      },
+      "without_skill": {
+        "n": 2,
+        "root_cause_acc": 0.5,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.0
+      }
+    },
+    "Import-Related Exception": {
+      "with_skill": {
+        "n": 3,
+        "root_cause_acc": 0.333,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.667
+      },
+      "without_skill": {
+        "n": 3,
+        "root_cause_acc": 0.333,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 1.0
+      }
+    },
+    "Incorrect Handling Action": {
+      "with_skill": {
+        "n": 5,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 1.0,
+        "fix_semantic_acc": 0.6,
+        "anti_pattern_rate": 0.4
+      },
+      "without_skill": {
+        "n": 5,
+        "root_cause_acc": 0.2,
+        "fix_pattern_acc": 0.2,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.4
+      }
+    },
+    "API-Related Exception Handling Errors ": {
+      "with_skill": {
+        "n": 2,
+        "root_cause_acc": 0.5,
+        "fix_pattern_acc": 0.5,
+        "fix_semantic_acc": 0.5,
+        "anti_pattern_rate": 0.5
+      },
+      "without_skill": {
+        "n": 2,
+        "root_cause_acc": 0.5,
+        "fix_pattern_acc": 0.5,
+        "fix_semantic_acc": 0.5,
+        "anti_pattern_rate": 0.5
+      }
+    },
+    "Wrong Raise Type": {
+      "with_skill": {
+        "n": 5,
+        "root_cause_acc": 0.6,
+        "fix_pattern_acc": 0.8,
+        "fix_semantic_acc": 0.8,
+        "anti_pattern_rate": 0.0
+      },
+      "without_skill": {
+        "n": 5,
+        "root_cause_acc": 0.2,
+        "fix_pattern_acc": 0.4,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.2
+      }
+    }
+  }
+}

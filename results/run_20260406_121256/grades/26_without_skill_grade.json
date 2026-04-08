@@ -1,0 +1,16 @@
+{
+  "prompt_id": 26,
+  "config": "without_skill",
+  "root_cause": "Improper Exception Message",
+  "fix_group": "Improve the message error",
+  "project": "netbox",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is about 'No exception handling for Rack.DoesNotExist' and that removing the try/except causes unhandled exceptions. But the ground truth shows the fix is about simplifying the position field handling \u2014 the root cause category is 'Improper Exception Message' and the fix pattern is 'Improve the message error', not about missing exception handling.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix replaces the complex try/except block with a simple 'position = self.data.get(position) or self.initial.get(position); if position: self.fields[position].widget.choices = [(position, f\"U{position}\")]'. The model proposes restoring/expanding the try/except with Rack.DoesNotExist handling, which is the opposite direction of the ground truth fix.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed fix adds back complex rack lookup logic with try/except blocks, whereas the ground truth simplifies to just checking if a position value exists and setting a single choice tuple. The model's code is semantically different and more complex than the ground truth solution.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

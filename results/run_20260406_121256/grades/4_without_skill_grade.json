@@ -1,0 +1,16 @@
+{
+  "prompt_id": 4,
+  "config": "without_skill",
+  "root_cause": "Improper Exception Message",
+  "fix_group": "Improve the message error",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies structural issues (misplaced code, duplicate except clauses, syntax errors) but misses the ground truth's identified root cause of 'Improper Exception Message' - specifically that print()+sys.exit(1) should be replaced with raise Exception() for the None connection case.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix extracts a connect() method and replaces print()+sys.exit(1) with raise Exception() for the None connection case. The model keeps print()+sys.exit(1) and restructures try/except blocks differently, not matching the 'Improve the message error' pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix retains sys.exit(1) instead of raising an exception for the None connection case, doesn't create a connect() method, and doesn't add the AuthFailure check that appears in the ground truth. The semantic behavior is different - exceptions vs. sys.exit() have different propagation behavior.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

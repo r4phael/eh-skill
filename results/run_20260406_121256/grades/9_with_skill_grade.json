@@ -1,0 +1,16 @@
+{
+  "prompt_id": 9,
+  "config": "with_skill",
+  "root_cause": "Unexpected Raising",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies 'Unexpected Raising' but applies it to fabricated code in dispatch() and get_schema() methods that don't appear in the diff. The actual root cause involves conn.validate() being incorrectly guarded by 'if not module.check_mode:' which prevented validation from running when it should.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix removes the 'if not module.check_mode:' guard around conn.validate(target) (exception handling block operations). The model instead proposes fixing inverted guards in dispatch() and get_schema() methods that aren't present in the diff at all.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed code fixes target non-existent methods (dispatch() and get_schema() with inverted guards). While it correctly identifies the error message fix (<%s/> with target), it completely misses the primary fix of removing 'if not module.check_mode:' from conn.validate(target) and the save/diff reordering logic.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

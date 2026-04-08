@@ -1,0 +1,16 @@
+{
+  "prompt_id": 20,
+  "config": "without_skill",
+  "root_cause": "API-Related Exception Handling Errors ",
+  "fix_group": "Improve raising conditions",
+  "project": "pip",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the bug as 'wrong variable referenced in exception message' (origin_rev vs rev), but the ground truth fix shows the real issue is that raising an exception here is wrong entirely \u2014 the condition should instead log a warning and assume it's a commit hash, not raise an error at all.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix replaces the raise with a logger.warn() call (improving raising conditions \u2014 removing an overly strict raise), while the model keeps the raise and only changes the variable from rev to origin_rev. These are fundamentally different fix patterns.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix still raises an InstallationError, whereas the ground truth removes the raise entirely and replaces it with a warning log message, allowing execution to continue with the assumption that the rev is a commit hash. The semantics are completely different.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

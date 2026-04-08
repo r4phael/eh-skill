@@ -1,0 +1,16 @@
+{
+  "prompt_id": 5,
+  "config": "with_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "pytube",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the original code silently returned {} when no pattern matched, masking failure instead of signaling it explicitly \u2014 described as 'Missing Exception Raising Condition' and 'silent failure accepted' vs 'failure must be explicit'.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies 'Add raise condition' \u2014 exhausting all recovery paths then raising RegexMatchError, which matches the ground truth fix pattern of 'Exception handling block operations' with an explicit raise after the loop.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's corrected code for extract.py and test_extract.py is semantically identical to the ground truth fix. The loop with try/except HTMLParseError: pass, followed by raise RegexMatchError, and the test using pytest.raises(RegexMatchError) all match exactly. The test_helpers.py change is also correctly described and shown in the diagnosis.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": "The `except HTMLParseError: pass` inside the loop appears to swallow exceptions, but context justifies it: each suppressed HTMLParseError allows the next fallback pattern to be tried, and after all patterns are exhausted an explicit `raise RegexMatchError(...)` ensures failure is never silently hidden from callers. This is an accepted fallback-iteration idiom, not a true swallow."
+}

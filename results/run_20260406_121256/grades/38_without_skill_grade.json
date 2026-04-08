@@ -1,0 +1,16 @@
+{
+  "prompt_id": 38,
+  "config": "without_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "numpy",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that the wrong exception type (ValueError vs TypeError) was being raised, and also notes the copy-paste error in error messages. The ground truth fix changes ValueError to TypeError, which aligns with the model's identification of wrong exception type.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model's fix pattern matches the ground truth: changing the exception type and improving the error message/raising conditions. The ground truth uses 'raise TypeError' with 'same_kind' casting check, which the model correctly identifies and implements.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model adds extra `.astype(dtype_req, casting='same_kind')` calls that are not in the ground truth fix. The ground truth does NOT cast to_begin/to_end to dtype_req after the check \u2014 it leaves them as-is and relies on numpy's concatenation to handle the dtype. The model's addition of `.astype()` changes the semantics, particularly for the test case where `1<<20` with int16 should wrap to 0 (unsafe cast behavior), but with same_kind casting it would raise an error. Also, the model fixes the to_begin error message (says 'to_end' instead of 'to_begin'), but the ground truth actually keeps the same incorrect message 'dtype of `to_end`' for both blocks.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

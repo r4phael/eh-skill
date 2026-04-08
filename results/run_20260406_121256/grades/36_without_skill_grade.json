@@ -1,0 +1,16 @@
+{
+  "prompt_id": 36,
+  "config": "without_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "psutil",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model focuses on 'Missing @wrap_exceptions decorator' and structural issues, but the ground truth category is 'Wrong Raise Type' with fix pattern 'Improve raising conditions' - the actual fix is simply adding the conditional NotImplementedError override as shown in the diff",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a class-level conditional method override raising NotImplementedError. The model proposes using try/except IOError to catch and re-raise as NotImplementedError, which is a different pattern entirely",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix is the conditional class-level override shown in the diff. The model's proposed fix uses IOError catching with errno.ENOENT check, which is semantically different from the capability check at class definition time",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

@@ -1,0 +1,16 @@
+{
+  "prompt_id": 21,
+  "config": "with_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "psutil",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that raising RuntimeError for a valid environmental condition (exotic Linux flavors missing certain /proc/meminfo fields) is inappropriate \u2014 it's a legitimate situation that should be handled gracefully rather than crashing.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the correct fix pattern: replacing the raise statement with warnings.warn() and setting safe default values (0) for the missing fields, matching the ground truth's 'Improve raising conditions' pattern.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's corrected code is semantically identical to the ground truth fix for both locations \u2014 same warning messages, same RuntimeWarning type, same default value assignments (cached = active = inactive = 0 and sin = sout = 0), and same placement within the for/else/finally structure.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

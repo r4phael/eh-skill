@@ -1,0 +1,16 @@
+{
+  "prompt_id": 12,
+  "config": "with_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "gensim",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the issue as 'Unexpected Raising' and claims the else branch is unreachable dead code. However, the ground truth category is 'Missing Exception Raising Condition' with fix pattern 'Improve raising conditions', suggesting the raise should be improved/conditioned, not removed. The ground truth fix keeps the else: raise ValueError intact.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model removes the else: raise ValueError branch entirely, but the ground truth fix pattern is 'Improve raising conditions' and the ground truth code preserves the else: raise ValueError unchanged. The model's fix contradicts the ground truth approach.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model changes elif p <= 0 to else and removes raise ValueError, producing a different function than the ground truth which keeps elif p <= 0 and else: raise ValueError. The model's fix is semantically different from the ground truth fix.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

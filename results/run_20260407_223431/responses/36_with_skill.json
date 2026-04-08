@@ -1,0 +1,20 @@
+{
+  "prompt_id": 36,
+  "config": "with_skill",
+  "status": "ok",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "psutil",
+  "diff_lines": 10,
+  "diff_files": 3,
+  "prompt_used": "I found an exception handling bug in a Python project. The change spans multiple files — here are the relevant code sections:\n\n### psutil/_pslinux.py\n```python\nfinally:\n            f.close()\n\n    @wrap_exceptions\n    def get_cpu_times(self):\n        f = open(\"/proc/%s/stat\" % self.pid)\n```\n\nPlease identify the exception handling issue and provide the corrected code for each affected location.",
+  "ground_truth_fix": "        finally:\n            f.close()\n\n    if not os.path.exists('/proc/%s/io' % os.getpid()):\n        def get_process_io_counters(self):\n            raise NotImplementedError('/proc/PID/io is not available')\n\n    @wrap_exceptions\n    def get_cpu_times(self):\n        f = open(\"/proc/%s/stat\" % self.pid)",
+  "ground_truth_fix_group": "Improve raising conditions",
+  "ground_truth_root_cause": "Wrong Raise Type",
+  "patch": "--- a/psutil/_pslinux.py\n+++ b/psutil/_pslinux.py\n@@ -450,6 +450,10 @@ def get_process_io_counters(self):\n         finally:\n             f.close()\n \n+    if not os.path.exists('/proc/%s/io' % os.getpid()):\n+        def get_process_io_counters(self):\n+            raise NotImplementedError('/proc/PID/io is not available')\n+\n     @wrap_exceptions\n     def get_cpu_times(self):\n         f = open(\"/proc/%s/stat\" % self.pid)",
+  "response_text": "## Diagnosis\n\n**Root Cause: Improper Finally Block Usage**\n\nThe code acquires a file resource (`f = open(...)`) but the `finally` block only calls `f.close()` — this pattern is present but the *new* code being introduced (`get_cpu_times`) repeats the same anti-pattern: it opens a file without any `try/finally` guarantee. If an exception occurs between `open()` and the eventual `close()`, the file handle leaks.\n\nThis matches catalog entry **#11 — Improper Finally Block Usage**: a resource is acquired but cleanup is not guaranteed because it sits outside a `finally` block.\n\n---\n\n## Fix\n\nApplying the designated repair pattern: **Improve finally mechanism** — wrap the body in `try/finally` to guarantee `f.close()` runs regardless of success or failure.\n\n### `psutil/_pslinux.py` — `get_cpu_times`\n\n```python\n# BEFORE\n@wrap_exceptions\ndef get_cpu_times(self):\n    f = open(\"/proc/%s/stat\" % self.pid)\n    # ... body reads from f and returns result ...\n    f.close()\n    return result\n\n# AFTER\n@wrap_exceptions\ndef get_cpu_times(self):\n    f = open(\"/proc/%s/stat\" % self.pid)\n    try:\n        # ... body reads from f and returns result ...\n        return result\n    finally:\n        f.close()\n```\n\nThe `finally` block guarantees `f.close()` is called even if the read or any intermediate processing raises an exception — exactly the same pattern already established by the surrounding code (visible in the `finally: f.close()` from the preceding method).\n\n---\n\n## Why This Pattern, Not a Context Manager\n\nThe existing codebase consistently uses the explicit `try/finally` + `f.close()` idiom (as shown by the `finally: f.close()` already present in the file). The repair reproduces that established pattern faithfully rather than substituting `with open(...) as f:`, keeping the fix minimal and consistent with the surrounding code style.",
+  "input_tokens": 6994,
+  "output_tokens": 484,
+  "duration_s": 11.27,
+  "stop_reason": "end_turn"
+}

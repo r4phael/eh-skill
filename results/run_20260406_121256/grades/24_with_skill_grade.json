@@ -1,0 +1,16 @@
+{
+  "prompt_id": 24,
+  "config": "with_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the original code has no exception handling at all for post_validate(), meaning unexpected exceptions would propagate uncaught instead of returning a structured failure result.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the exact same fix pattern: wrapping the call in try/except with two branches - re-raising AnsibleError and catching generic Exception to return a structured failure dict.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's corrected code is identical to the ground truth fix: try block around post_validate(), except AnsibleError: raise, except Exception: return dict(changed=False, failed=True, _ansible_no_log=self._play_context.no_log, exception=to_text(traceback.format_exc())).",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": "The fix uses `except Exception` which is normally a 'Too Broad Except' pattern, but in this context it is justified: this is a top-level task executor boundary where unexpected exceptions must be converted into structured failure dicts rather than crashing the executor. The `except AnsibleError: raise` branch ensures known Ansible errors propagate normally, and the broad catch is intentional for unknown runtime errors. The exception information is also preserved via `traceback.format_exc()` rather than swallowed, so 'Swallowing Exceptions' does not apply either."
+}

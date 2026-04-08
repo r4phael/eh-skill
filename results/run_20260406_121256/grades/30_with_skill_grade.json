@@ -1,0 +1,18 @@
+{
+  "prompt_id": 30,
+  "config": "with_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "requests",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies 'Wrong Exception Type' as the root cause, explaining that HTTPError is too narrow and misses other RequestException subclasses.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies 'Exception type operations' by replacing HTTPError with RequestException, exactly matching the ground truth fix pattern.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The corrected code is identical to the ground truth: catching RequestException instead of HTTPError, with the same structure and return semantics.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "The fix replaces `except HTTPError` with `except RequestException`, which is the base class for the entire requests exception hierarchy. The method `raise_for_status()` specifically raises `HTTPError` for HTTP error responses (4xx/5xx). Catching `RequestException` also silently swallows `ConnectionError`, `Timeout`, `TooManyRedirects`, and other network-level failures that are distinct from 'the response status is not OK', conflating fundamentally different failure modes into a single `return False`. The diagnosis's own premise is questionable: `raise_for_status()` is documented to raise only `HTTPError`, so the original `except HTTPError` was appropriately specific."
+}

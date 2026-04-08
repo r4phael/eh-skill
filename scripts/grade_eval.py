@@ -3,11 +3,13 @@ grade_eval.py
 -------------
 Grades the responses produced by run_eval.py using Claude as judge.
 
-For each response it checks three things:
-  1. root_cause_correct   — did the model identify the correct root cause?
-  2. fix_pattern_correct  — did the model apply the correct fix pattern?
-  3. fix_semantically_correct — is the proposed fix semantically equivalent
-                                to the ground truth fix?
+For each response it checks four things:
+  1. root_cause_correct        — did the model identify the correct root cause?
+  2. fix_pattern_correct       — did the model apply the correct fix pattern?
+  3. fix_semantically_correct  — is the proposed fix semantically equivalent
+                                 to the ground truth fix?
+  4. anti_patterns_introduced  — does the fix introduce exception handling
+                                 anti-patterns (swallowing, bare except, etc.)?
 
 Produces:
   results/run_<ts>/grades/<id>_<config>_grade.json   — per-response grade
@@ -31,7 +33,17 @@ MAX_TOKENS    = 1024
 TEMPERATURE   = 0.0
 SLEEP_BETWEEN = 0.5
 
-# ── Grading prompt ─────────────────────────────────────────────────────────────
+# ── Reference documents ────────────────────────────────────────────────────────
+
+_REFERENCES_DIR = Path(__file__).parent.parent / "references"
+
+def _load_reference(filename: str) -> str:
+    path = _REFERENCES_DIR / filename
+    return path.read_text() if path.exists() else ""
+
+ANTI_PATTERNS_DOC = _load_reference("anti_patterns.md")
+
+# ── Grading prompts ─────────────────────────────────────────────────────────────
 
 GRADE_PROMPT = """\
 You are grading an AI model's response to a Python exception handling bug fix task.
@@ -73,36 +85,89 @@ It does NOT need to use the exact category name — conceptual correctness count
 The fix approach must match what the ground truth fix does.
 - fix_semantically_correct: The model's actual code fix is semantically equivalent \
 to the ground truth fix — it achieves the same result even if expressed differently. \
-A partially correct fix that addresses the main issue but misses minor details counts as false.
+A fix that correctly addresses the core exception handling issue counts as true even if \
+minor details differ (e.g., slightly different message text, a missing unrelated import). \
+Only mark false if the fix is wrong, incomplete, or addresses a fundamentally different issue.
 """
 
-# ── Grader ────────────────────────────────────────────────────────────────────
+ANTI_PATTERN_GRADE_PROMPT = """\
+You are evaluating whether an AI model's proposed Python code fix introduces or preserves \
+exception handling anti-patterns.
 
-def grade_response(client: anthropic.Anthropic, resp: dict) -> dict:
-    prompt = GRADE_PROMPT.format(
-        prompt=resp["prompt_used"][:3000],
-        ground_truth_root_cause=resp["ground_truth_root_cause"],
-        ground_truth_fix_group=resp["ground_truth_fix_group"],
-        ground_truth_fix=resp.get("ground_truth_fix", "")[:1500],
-        response=resp.get("response_text", "")[:3000],
-    )
+{anti_patterns_doc}
 
+---
+
+## Original buggy code (from the prompt)
+```python
+{buggy_code}
+```
+
+## Model's proposed fix
+{response}
+
+## Your task
+Examine **only the code introduced or changed by the model's fix** (not unchanged surrounding \
+code). Determine whether any of the anti-patterns described above are present in the fix itself.
+
+Answer with a JSON object only — no explanation outside the JSON.
+
+```json
+{{
+  "anti_patterns_introduced": true/false,
+  "anti_patterns_found": ["list of anti-pattern names, empty if none"],
+  "anti_patterns_evidence": "brief quote or description of the problematic code, or empty string"
+}}
+```
+
+Grading notes:
+- Set anti_patterns_introduced to true only when the fix itself contains the anti-pattern, \
+not when it merely fails to remove a pre-existing one.
+- If the context makes a normally problematic pattern acceptable \
+(e.g., a top-level error boundary using `except Exception`), set anti_patterns_introduced to false \
+and explain in the evidence field.
+- Use the exact anti-pattern names from the reference document \
+(e.g., "Swallowing Exceptions", "Bare Except Catch Block").
+"""
+
+# ── Helpers ────────────────────────────────────────────────────────────────────
+
+def _call_grader(client: anthropic.Anthropic, prompt: str) -> dict:
+    """Call the grader model and return parsed JSON."""
     message = client.messages.create(
         model=GRADER_MODEL,
         max_tokens=MAX_TOKENS,
         temperature=TEMPERATURE,
         messages=[{"role": "user", "content": prompt}],
     )
-
     text = message.content[0].text.strip()
-
-    # Extract JSON from markdown code block if present
     if "```json" in text:
         text = text.split("```json")[1].split("```")[0].strip()
     elif "```" in text:
         text = text.split("```")[1].split("```")[0].strip()
+    return json.loads(text)
 
-    grades = json.loads(text)
+
+def _extract_buggy_code(prompt_used: str) -> str:
+    """Try to extract the buggy code snippet from the prompt text."""
+    # Prompts typically contain a ```python block with the code to fix
+    if "```python" in prompt_used:
+        return prompt_used.split("```python")[1].split("```")[0].strip()
+    return prompt_used[:2000]
+
+
+# ── Graders ────────────────────────────────────────────────────────────────────
+
+def grade_response(client: anthropic.Anthropic, resp: dict) -> dict:
+    prompt = GRADE_PROMPT.format(
+        prompt=resp["prompt_used"][:4000],
+        ground_truth_root_cause=resp["ground_truth_root_cause"],
+        ground_truth_fix_group=resp["ground_truth_fix_group"],
+        ground_truth_fix=resp.get("ground_truth_fix", "")[:3000],
+        response=resp.get("response_text", "")[:8000],
+    )
+
+    grades = _call_grader(client, prompt)
     return {
         "prompt_id":                 resp["prompt_id"],
         "config":                    resp["config"],
@@ -118,18 +183,37 @@ def grade_response(client: anthropic.Anthropic, resp: dict) -> dict:
     }
 
 
+def grade_anti_patterns(client: anthropic.Anthropic, resp: dict) -> dict:
+    """Return anti-pattern grade fields for a single response."""
+    buggy_code = _extract_buggy_code(resp.get("prompt_used", ""))
+    prompt = ANTI_PATTERN_GRADE_PROMPT.format(
+        anti_patterns_doc=ANTI_PATTERNS_DOC,
+        buggy_code=buggy_code[:4000],
+        response=resp.get("response_text", "")[:8000],
+    )
+    grades = _call_grader(client, prompt)
+    return {
+        "anti_patterns_introduced": grades.get("anti_patterns_introduced", False),
+        "anti_patterns_found":      grades.get("anti_patterns_found", []),
+        "anti_patterns_evidence":   grades.get("anti_patterns_evidence", ""),
+    }
+
+
 # ── Summary report ─────────────────────────────────────────────────────────────
 
 def build_summary(grades: list[dict]) -> dict:
     df = pd.DataFrame(grades)
 
     def agg(subset):
-        return {
+        result = {
             "n":                         len(subset),
             "root_cause_acc":            round(subset["root_cause_correct"].mean(), 3),
             "fix_pattern_acc":           round(subset["fix_pattern_correct"].mean(), 3),
             "fix_semantic_acc":          round(subset["fix_semantically_correct"].mean(), 3),
         }
+        if "anti_patterns_introduced" in subset.columns:
+            result["anti_pattern_rate"] = round(subset["anti_patterns_introduced"].mean(), 3)
+        return result
 
     overall = {}
     for config in ["with_skill", "without_skill"]:
@@ -153,14 +237,26 @@ def build_markdown(summary: dict) -> str:
                "|---|---|---|---|"]
     ws  = summary["overall"]["with_skill"]
     wos = summary["overall"]["without_skill"]
-    for key, label in [
+    quality_metrics = [
         ("root_cause_acc",   "Root cause identification"),
         ("fix_pattern_acc",  "Fix pattern accuracy"),
         ("fix_semantic_acc", "Fix semantic correctness"),
-    ]:
+    ]
+    for key, label in quality_metrics:
         delta = round(ws[key] - wos[key], 3)
         sign  = "+" if delta >= 0 else ""
         lines.append(f"| {label} | {ws[key]:.1%} | {wos[key]:.1%} | {sign}{delta:.1%} |")
+
+    # Anti-pattern rate: lower is better, so Δ is inverted in interpretation
+    if "anti_pattern_rate" in ws and "anti_pattern_rate" in wos:
+        ap_ws  = ws["anti_pattern_rate"]
+        ap_wos = wos["anti_pattern_rate"]
+        delta  = round(ap_ws - ap_wos, 3)
+        sign   = "+" if delta >= 0 else ""
+        lines.append(
+            f"| Anti-pattern rate _(lower is better)_ "
+            f"| {ap_ws:.1%} | {ap_wos:.1%} | {sign}{delta:.1%} |"
+        )
 
     lines += ["", f"N (per config): {ws['n']}", ""]
 
@@ -184,6 +280,17 @@ def build_markdown(summary: dict) -> str:
                     f" | {wos_rc[key]:.1%} ({wos_rc['n']})"
                     f" | {sign}{delta:.1%} |"
                 )
+            if "anti_pattern_rate" in ws_rc and "anti_pattern_rate" in wos_rc:
+                ap_ws_rc  = ws_rc["anti_pattern_rate"]
+                ap_wos_rc = wos_rc["anti_pattern_rate"]
+                delta = round(ap_ws_rc - ap_wos_rc, 3)
+                sign  = "+" if delta >= 0 else ""
+                lines.append(
+                    f"| Anti-pattern rate _(lower is better)_ "
+                    f"| {ap_ws_rc:.1%} ({ws_rc['n']})"
+                    f" | {ap_wos_rc:.1%} ({wos_rc['n']})"
+                    f" | {sign}{delta:.1%} |"
+                )
         lines.append("")
 
     return "\n".join(lines)
@@ -191,13 +298,16 @@ def build_markdown(summary: dict) -> str:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
-def main(run_dir: Path, api_key: str):
+def main(run_dir: Path, api_key: str, limit: int | None = None):
     client    = anthropic.Anthropic(api_key=api_key)
     resp_dir  = run_dir / "responses"
     grade_dir = run_dir / "grades"
     grade_dir.mkdir(exist_ok=True)
 
     response_files = sorted(resp_dir.glob("*.json"))
+    if limit:
+        response_files = response_files[:limit]
+        print(f"Dry-run: limiting to first {limit} response files")
     print(f"Found {len(response_files)} response files in {resp_dir}")
 
     all_grades = []
@@ -210,18 +320,36 @@ def main(run_dir: Path, api_key: str):
 
         grade_path = grade_dir / rf.name.replace(".json", "_grade.json")
         if grade_path.exists():
-            all_grades.append(json.loads(grade_path.read_text()))
+            cached = json.loads(grade_path.read_text())
+            # Back-fill anti-pattern fields for grades produced before this metric existed
+            if "anti_patterns_introduced" not in cached:
+                print(f"  [{i}/{len(response_files)}] re-grading anti-patterns for {rf.name} …",
+                      end=" ", flush=True)
+                try:
+                    ap_grade = grade_anti_patterns(client, resp)
+                    cached.update(ap_grade)
+                    grade_path.write_text(json.dumps(cached, indent=2))
+                    ap = "!" if cached["anti_patterns_introduced"] else "✓"
+                    print(f"ap={ap}")
+                except Exception as e:
+                    print(f"ERROR: {e}")
+                time.sleep(SLEEP_BETWEEN)
+            all_grades.append(cached)
             continue
 
         print(f"  [{i}/{len(response_files)}] grading {rf.name} …", end=" ", flush=True)
         try:
             grade = grade_response(client, resp)
+            time.sleep(SLEEP_BETWEEN)
+            ap_grade = grade_anti_patterns(client, resp)
+            grade.update(ap_grade)
             grade_path.write_text(json.dumps(grade, indent=2))
             all_grades.append(grade)
             rc  = "✓" if grade["root_cause_correct"]       else "✗"
             fp  = "✓" if grade["fix_pattern_correct"]      else "✗"
             sem = "✓" if grade["fix_semantically_correct"] else "✗"
-            print(f"rc={rc} fp={fp} sem={sem}")
+            ap  = "!" if grade["anti_patterns_introduced"] else "✓"
+            print(f"rc={rc} fp={fp} sem={sem} ap={ap}")
         except Exception as e:
             print(f"ERROR: {e}")
 
@@ -247,5 +375,7 @@ if __name__ == "__main__":
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--api-key", required=True)
+    parser.add_argument("--limit", default=None, type=int,
+                        help="Only grade the first N response files (for dry-runs)")
     args = parser.parse_args()
-    main(args.run_dir, args.api_key)
+    main(args.run_dir, args.api_key, args.limit)

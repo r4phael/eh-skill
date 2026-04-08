@@ -1,0 +1,16 @@
+{
+  "prompt_id": 42,
+  "config": "with_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the issue as an 'Improper Exception Message' with a stale qualifier 'One-time', but the actual root cause is that calling self.fail() raises an exception/terminates execution when the registration failure should merely be logged as a warning (since registration failure is non-fatal and the user might need admin rights). The ground truth replaces self.fail() with self.log() calls.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model's fix only changes the message text from 'One-time registration' to 'Registration', keeping self.fail(). The ground truth fix replaces self.fail() with multiple self.log() calls and adds helpful documentation links, fundamentally changing the behavior from raising/failing to logging warnings.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix still calls self.fail() which likely raises an exception and halts execution, whereas the ground truth replaces this with self.log() calls that merely log warnings. The semantic behavior is completely different \u2014 the model's fix still terminates on registration failure while the ground truth allows execution to continue.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": "The fix only changes the error message string from 'One-time registration of {0} failed - {1}' to 'Registration of {0} failed - {1}'. The `except Exception as exc:` clause and `self.fail(...)` call are pre-existing and unchanged by the fix. No new anti-patterns are introduced by the change itself."
+}

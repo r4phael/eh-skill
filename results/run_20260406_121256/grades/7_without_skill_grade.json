@@ -1,0 +1,16 @@
+{
+  "prompt_id": 7,
+  "config": "without_skill",
+  "root_cause": "Unexpected Raising",
+  "fix_group": "Exception handling block operations",
+  "project": "gamestonkterminal",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that 'ValueError' exceptions were being raised but not handled by callers, and the fix converts these to returning None values with console output instead \u2014 matching the 'Unexpected Raising' root cause category.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model proposes replacing the ValueError raise with console.print and returning None, None, and adding early return guards in load() \u2014 matching the ground truth's 'Exception handling block operations' pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's response is incomplete (truncated mid-sentence in coinpaprika_model.py fix) and adds extra code not in the ground truth (e.g., setting self.coin = {} in the else branch, rewriting _validate_coin). The core changes match but the response is cut off before completing the coinpaprika fix, and introduces additional changes beyond the ground truth scope.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

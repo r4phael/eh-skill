@@ -1,0 +1,16 @@
+{
+  "prompt_id": 21,
+  "config": "without_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "psutil",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model misidentifies the bug as being about partial variable preservation. The actual root cause is 'Wrong Raise Type' \u2014 using RuntimeError (a hard exception) when a warning with default values is more appropriate for exotic Linux flavors. The model overcomplicates the analysis by focusing on partial variable state.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model does apply the correct pattern of replacing RuntimeError with warnings.warn(msg, RuntimeWarning) and setting defaults to 0, which matches the ground truth fix pattern of 'Improve raising conditions'.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix adds extra complexity by tracking missing variables individually and generating dynamic error messages, rather than simply setting all three to 0 as in the ground truth. Additionally, the model's response is incomplete \u2014 the swap_memory fix is cut off mid-sentence. The ground truth simply does `cached = active = inactive = 0` and `sin = sout = 0` unconditionally, while the model proposes conditional assignment only for missing values, which is semantically different.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

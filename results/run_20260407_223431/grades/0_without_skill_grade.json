@@ -1,0 +1,16 @@
+{
+  "prompt_id": 0,
+  "config": "without_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "pandas",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is 'raising a bare exception class instead of an exception instance with meaningful information', but the ground truth fix still raises bare `KeyError` - the actual fix restructures the conditional to use `else: raise KeyError` and changes the searchsorted approach. The model misidentifies the root cause.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model's fix adds `raise KeyError(parsed)` with a message argument, but the ground truth fix keeps `raise KeyError` bare and instead restructures the if/elif chain to use an `else` clause and changes the searchsorted logic. The fix patterns are fundamentally different.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed fix adds `raise KeyError(parsed)` and keeps the `np.searchsorted` with a list approach, while the ground truth restructures to `else: raise KeyError` and changes to separate `searchsorted` calls with `side='left'` and `side='right'`. The model's fix doesn't address the searchsorted boundary issue and uses a different exception raising approach.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

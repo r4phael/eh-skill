@@ -1,0 +1,16 @@
+{
+  "prompt_id": 8,
+  "config": "without_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "cython",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that s.error() raises an exception that is not caught by the tentatively_scan context manager because the check is placed outside the with block, causing the exception to propagate uncaught instead of being recorded in errors.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model proposes moving the s.error('') call inside the with tentatively_scan(s) as errors: block, which matches the ground truth fix pattern of adding the error check within the exception handling block.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's fix places the if s.sy != ':': s.error('') check inside the tentatively_scan context manager block, which is semantically identical to the ground truth fix. The code shown in the corrected section matches the ground truth exactly.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

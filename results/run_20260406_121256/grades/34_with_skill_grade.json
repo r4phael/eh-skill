@@ -1,0 +1,16 @@
+{
+  "prompt_id": 34,
+  "config": "with_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that negative status codes (network failures) were never checked, that error status codes weren't validated immediately after fetch_url, and that the fail_on_error guard missed status < 0 and 1xx ranges \u2014 all matching the 'Missing Exception Raising Condition' root cause.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model proposes adding the _assert_fetch_url_success helper function with the correct raising conditions, calling it after fetch_url in both send_signed_request and get_request, and updating the fail_on_error condition to include status < 200 \u2014 exactly matching the ground truth fix pattern of 'Improve raising conditions'.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's code for _assert_fetch_url_success is semantically identical to the ground truth, including the status < 0 check, the combined redirect/client/server error condition, and the error message format. The call sites match. The response appears cut off before showing the get_request call site and the updated fail_on_error condition, but the model explicitly describes both fixes correctly in the text and shows the correct updated condition 'if fail_on_error and (info[\"status\"] < 200 or info[\"status\"] >= 400)' in the diagnosis section.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

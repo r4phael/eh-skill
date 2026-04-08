@@ -1,0 +1,18 @@
+{
+  "prompt_id": 33,
+  "config": "without_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "streamlit",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that `traceback.print_stack()` prints the current call stack rather than the actual exception traceback, and that `traceback.print_exc()` should be used instead.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model's fix pattern matches the ground truth: replacing `traceback.print_stack()` with `traceback.print_exc()` and removing the `print('EXCEPTION!', e)` line. The alternative solution shown explicitly does this.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's primary proposed fix uses `LOGGER.error(..., exc_info=True)` which diverges from the ground truth that uses `traceback.print_exc()` followed by `LOGGER.info(...)`. The alternative solution is closer to the ground truth but still keeps `print('EXCEPTION!', e)` which the ground truth removes, and uses `LOGGER.error` instead of `LOGGER.info`. Neither proposed fix is semantically equivalent to the ground truth fix.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "The fix retains `except Exception as e:` which catches all exceptions broadly. However, given the context \u2014 this appears to be a top-level error boundary in a framework's run loop (Streamlit's state machine), where the intent is explicitly to catch any unhandled exception and log it for bug reporting \u2014 this usage of `except Exception` is contextually justified as a top-level error boundary. The fix itself does not introduce this pattern (it was pre-existing), and the fix's changes (replacing print/LOGGER.info with LOGGER.error and exc_info=True) are improvements. Strictly speaking, no new anti-patterns are introduced by the fix itself."
+}

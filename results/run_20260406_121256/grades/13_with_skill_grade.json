@@ -1,0 +1,16 @@
+{
+  "prompt_id": 13,
+  "config": "with_skill",
+  "root_cause": "Improper Finally Block Usage",
+  "fix_group": "Improve the Finally Mechanism",
+  "project": "freqtrade",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The core issue is in `freqtrade/rpc/api_server/deps.py`. The original `get_rpc()` function yields `_rpc` without any cleanup guarantee \u2014 if an exception occurs during request handling, `Trade.session.remove()` and `_request_id_ctx_var.reset(ctx_token)` are never called. This matches **Root Cause 11: Improper Finally Block Usage**",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model wraps the yield in a try/finally block, adds Trade.session.remove() and _request_id_ctx_var.reset(ctx_token) in the finally clause, which matches the ground truth fix pattern of 'Improve the Finally Mechanism'",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's code is semantically equivalent to the ground truth: it adds async def, AsyncIterator, uuid4 import, _request_id_ctx_var import, sets request_id context, wraps yield in try/finally with Trade.session.remove() and _request_id_ctx_var.reset(ctx_token). The code matches the ground truth fix exactly.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

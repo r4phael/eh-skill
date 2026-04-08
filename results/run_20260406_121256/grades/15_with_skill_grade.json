@@ -1,0 +1,16 @@
+{
+  "prompt_id": 15,
+  "config": "with_skill",
+  "root_cause": "Unhandled Exception",
+  "fix_group": "Exception handling block operations",
+  "project": "salt",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies a format string index error ({1} vs {0}) as the root cause, but the ground truth root cause is an 'Unhandled Exception' \u2014 specifically that user lookup errors (CommandExecutionError when user doesn't exist) are not properly handled, and the fix involves refactoring into a helper function with proper exception handling.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix pattern involves creating a new helper function `_get_config_file` and adding try/except blocks to catch CommandExecutionError. The model's fix only changes a format string placeholder from {1} to {0}, which is a completely different fix pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix (changing {1} to {0} in a format string) does not achieve the same result as the ground truth fix, which refactors user info lookup into a helper function with proper exception handling for CommandExecutionError. While the {1}->{0} fix is a valid minor bug fix, it misses the main issue entirely.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

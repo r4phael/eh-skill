@@ -1,0 +1,16 @@
+{
+  "prompt_id": 37,
+  "config": "without_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "numpy",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the issue as 'silently swallowing the original OverflowError exception, losing the original traceback and cause' and focuses on exception chaining. The actual root cause is that the wrong exception type (OverflowError) was being propagated (or silently ignored via default_fill_value), when TypeError is the more appropriate type to raise. The ground truth fix is about raising the correct exception type, not about exception chaining.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix pattern is 'Improve raising conditions' \u2014 changing from silently returning a default value to raising a TypeError with a descriptive message. The model's fix adds `from e` exception chaining, which is not part of the ground truth fix. The ground truth simply does `raise TypeError(err_msg % (fill_value, ndtype))` without chaining.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed code adds `except OverflowError as e:` and `raise TypeError(...) from e`, while the ground truth uses `except OverflowError:` and `raise TypeError(...)` without chaining. While functionally similar in most respects, the model's fix introduces exception chaining that is not in the ground truth, and the model misidentifies the core issue entirely, focusing on a non-existent problem rather than the actual fix.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

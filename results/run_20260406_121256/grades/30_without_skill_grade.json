@@ -1,0 +1,19 @@
+{
+  "prompt_id": 30,
+  "config": "without_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "requests",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies issues like missing imports, masking programming errors, and not handling connection errors/timeouts separately \u2014 but misses the actual root cause: that `HTTPError` is too narrow and should be replaced with `RequestException` to catch a broader set of request-related exceptions. The model's analysis goes in a different direction entirely.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix replaces `HTTPError` with `RequestException` (a broader exception type). The model's fix keeps `HTTPError` and adds conditional logic to check `e.response`, which is a completely different approach that doesn't match the ground truth fix pattern of changing the exception type.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's corrected code still catches only `HTTPError` (not `RequestException`), meaning it would not catch connection errors, timeouts, and other `RequestException` subclasses that the ground truth fix would catch. The semantics are fundamentally different \u2014 the ground truth broadens exception catching, while the model's fix narrows it further with conditional re-raising.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Raising",
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "In the 'Even More Robust Version': (1) `raise RuntimeError(\"HTTPError raised without an associated response object\") from e` uses the generic RuntimeError instead of a more specific exception type or simply re-raising the original HTTPError. (2) `except Exception: raise` catches the overly broad Exception class only to immediately re-raise it, which is unnecessary boilerplate that qualifies as Too Broad Except."
+}

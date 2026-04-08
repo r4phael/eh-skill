@@ -1,0 +1,16 @@
+{
+  "prompt_id": 29,
+  "config": "without_skill",
+  "root_cause": "Improper Exception Message",
+  "fix_group": "Improve the message error",
+  "project": "pytorch-lightning",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies the bug as a copy-paste error in error messages where 'training_dataloader()' is used instead of the correct 'train_dataloader()' method name.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the correct fix pattern of improving/correcting the error messages to use the accurate method name 'train_dataloader()' instead of 'training_dataloader()'.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's corrected code is identical to the ground truth fix \u2014 all three error messages now correctly reference 'train_dataloader()' instead of 'training_dataloader()', matching the ground truth exactly.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

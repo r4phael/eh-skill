@@ -1,0 +1,16 @@
+{
+  "prompt_id": 0,
+  "config": "with_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "pandas",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the `raise KeyError` was unconditional in the original code (only reached when reso is unrecognized due to early returns), and that the fix restructures it with an `else:` clause to make the raising condition explicit and correct.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model correctly identifies the fix pattern as 'improve raising conditions' \u2014 moving the `raise KeyError` into an `else:` branch and extracting the shared searchsorted logic after the conditional block, matching the ground truth fix exactly.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's response is cut off mid-sentence ('# AFTER def _partial_date_slice(se') and never shows the actual corrected code. While the analysis is correct, the fix code itself is incomplete and cannot be evaluated as semantically correct.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

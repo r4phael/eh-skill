@@ -1,0 +1,18 @@
+{
+  "prompt_id": 5,
+  "config": "without_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "pytube",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model claims the bug is that only HTMLParseError is caught but RegexMatchError propagates immediately, breaking the loop. However, the ground truth fix only catches HTMLParseError (not RegexMatchError), meaning the actual bug was different \u2014 the original code returned {} on failure instead of raising RegexMatchError, and the fix changes the handling action to raise the error after exhausting patterns.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix catches only HTMLParseError in the loop and raises RegexMatchError after exhaustion. The model's fix catches both (HTMLParseError, RegexMatchError), which differs from the ground truth. The ground truth fix pattern is about changing the exception handling action (return {} \u2192 raise RegexMatchError), not about catching additional exception types.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's code catches (HTMLParseError, RegexMatchError) while the ground truth only catches HTMLParseError. These are semantically different \u2014 catching RegexMatchError in the loop would suppress pattern-not-found errors differently than the ground truth, potentially masking real issues. The test and test_helpers fixes are correct, but the core extract.py fix differs from ground truth.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Swallowing Exceptions"
+  ],
+  "anti_patterns_evidence": "In the loop, `except (HTMLParseError, RegexMatchError): pass` silently swallows both exceptions with no logging or recovery action, relying solely on the post-loop `raise` to signal failure. While the overall function does eventually raise, each individual caught exception is discarded without any diagnostic information, matching the 'except ...: pass' symptom of the Swallowing Exceptions anti-pattern."
+}

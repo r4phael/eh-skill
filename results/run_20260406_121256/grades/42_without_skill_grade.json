@@ -1,0 +1,18 @@
+{
+  "prompt_id": 42,
+  "config": "without_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model incorrectly identifies the bug as a missing 'try' statement (syntax issue). The actual bug is that 'self.fail()' is too aggressive/wrong for a non-critical registration failure \u2014 it should log warnings instead of failing hard. The ground truth shows the fix is changing from 'self.fail()' to 'self.log()' calls.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model's fix keeps 'self.fail()' and just adds a 'try:' statement. The ground truth fix replaces 'self.fail()' with multiple 'self.log()' calls, which is the 'Improve raising conditions' pattern \u2014 changing from a hard failure to a soft warning/log.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's corrected code still calls 'self.fail()' which terminates execution on registration failure. The ground truth replaces this with 'self.log()' calls that merely log the failure and allow execution to continue, which is semantically very different behavior.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "The fix introduces `except Exception as exc:` which catches all exceptions broadly. While the original code already had this, the fix actively places and retains this broad catch rather than narrowing it to more specific exceptions like `ClientException`, `HttpResponseError`, or similar Azure SDK-specific exceptions that would be expected from `providers.register(key)`."
+}
