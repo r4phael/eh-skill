@@ -1,0 +1,16 @@
+{
+  "prompt_id": 19,
+  "config": "with_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "psutil",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model does not identify the root cause as raising a RuntimeError on exotic Linux systems that don't have certain /proc/meminfo fields. Instead, it seems to keep the RuntimeError raise and only modifies the parsing logic (adding Active(anon)/Inactive(anon) parsing), missing that the real issue is that the raise should be replaced with a warning and default values of 0.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix replaces the RuntimeError raise with a warnings.warn() call and sets missing values to 0. The model's fix keeps the RuntimeError raise and instead tries to fix the parsing by adding more field names, which is a different approach entirely.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix still raises RuntimeError when fields are not found, whereas the ground truth replaces the raise with a RuntimeWarning and sets cached=active=inactive=0 and sin=sout=0. The model also only addresses the first block and not the swap memory block. The EH behavior is fundamentally different.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

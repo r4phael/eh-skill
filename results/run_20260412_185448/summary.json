@@ -1,0 +1,84 @@
+{
+  "overall": {
+    "with_skill": {
+      "n": 5,
+      "root_cause_acc": 0.8,
+      "fix_pattern_acc": 0.6,
+      "fix_semantic_acc": 0.2,
+      "anti_pattern_rate": 0.4
+    },
+    "without_skill": {
+      "n": 5,
+      "root_cause_acc": 0.4,
+      "fix_pattern_acc": 0.4,
+      "fix_semantic_acc": 0.2,
+      "anti_pattern_rate": 0.4
+    }
+  },
+  "by_root_cause": {
+    "Incorrect Re-raising of Exceptions ": {
+      "with_skill": {
+        "n": 1,
+        "root_cause_acc": 0.0,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 1.0
+      },
+      "without_skill": {
+        "n": 1,
+        "root_cause_acc": 0.0,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 1.0
+      }
+    },
+    "Incorrect Handling Action": {
+      "with_skill": {
+        "n": 2,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 1.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.5
+      },
+      "without_skill": {
+        "n": 2,
+        "root_cause_acc": 0.5,
+        "fix_pattern_acc": 0.5,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.5
+      }
+    },
+    "Improper Exception Message": {
+      "with_skill": {
+        "n": 1,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.0
+      },
+      "without_skill": {
+        "n": 1,
+        "root_cause_acc": 0.0,
+        "fix_pattern_acc": 0.0,
+        "fix_semantic_acc": 0.0,
+        "anti_pattern_rate": 0.0
+      }
+    },
+    "Wrong Exception Type": {
+      "with_skill": {
+        "n": 1,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 1.0,
+        "fix_semantic_acc": 1.0,
+        "anti_pattern_rate": 0.0
+      },
+      "without_skill": {
+        "n": 1,
+        "root_cause_acc": 1.0,
+        "fix_pattern_acc": 1.0,
+        "fix_semantic_acc": 1.0,
+        "anti_pattern_rate": 0.0
+      }
+    }
+  }
+}

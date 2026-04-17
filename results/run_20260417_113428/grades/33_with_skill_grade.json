@@ -1,0 +1,19 @@
+{
+  "prompt_id": 33,
+  "config": "with_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "pandas",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model doesn't clearly identify the root cause as 'Wrong Exception Type' or the incorrect error recovery pattern. The ground truth fix stores the original exception and re-raises it only when the key is not found via get_loc, but the model doesn't demonstrate understanding of this.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix uses a try/except block with ax0.get_loc(tup[0]) to properly check if the key exists, and re-raises the original exception (e1) only on KeyError. The model's fix simply adds 'raise' after the condition check without using get_loc or properly storing/re-raising the original exception.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix has 'if tup[0] not in ax0: raise' followed by an unconditional 'raise', which means it always raises regardless of whether the key is in ax0. This is semantically incorrect. The ground truth uses ax0.get_loc(tup[0]) in a try/except to properly handle the case where the key exists in the MultiIndex levels but the original lookup failed, which is the actual bug being fixed.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except",
+    "Swallowing Exceptions"
+  ],
+  "anti_patterns_evidence": "The fix preserves 'except Exception:' (too broad) and 'except TypeError: pass' (swallowing exceptions). While these existed in the original code, the fix also adds a bare 'raise' at the end of the 'except Exception' block unconditionally, which changes the control flow but does not remove the pre-existing anti-patterns. The 'except TypeError: pass' block silently swallows TypeError exceptions with no logging or recovery, and 'except Exception:' catches far more than the intended narrow failure modes."
+}

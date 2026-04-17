@@ -37,8 +37,22 @@ EVAL_OUT     = Path("dataset/eval_set.csv")
 
 # ── Diff size thresholds ──────────────────────────────────────────────────────
 # Commits with diffs larger than these are dropped (too complex to benchmark).
-MAX_DIFF_LINES = 150   # total lines added + deleted across all files
-MAX_DIFF_FILES = 5     # number of files touched by the commit
+MAX_DIFF_LINES        = 150  # total lines added + deleted across all files
+MAX_DIFF_FILES        = 5    # number of files touched by the commit (including tests/docs)
+MAX_SOURCE_FILES      = 2    # non-test Python source files modified (None = no limit)
+
+# ── Commit type filter ────────────────────────────────────────────────────────
+# Keep only rows whose commit_type matches one of the allowed values.
+# Set to None to disable this filter and keep all commit types.
+#   'fix_commit' — direct fix commits (no PR merge)
+#   'pr_merge'   — merge commits that only reference a PR
+#   'both'       — merge commits that also close/fix an issue
+FILTER_COMMIT_TYPE: str | None = "fix_commit"
+
+# ── Issue description filter ──────────────────────────────────────────────────
+# If True, drop rows where issue_description is null or empty/whitespace.
+# Requires collect.py to have been run with a GitHub token to fetch descriptions.
+REQUIRE_ISSUE_DESCRIPTION: bool = True
 
 # ── Root cause inclusion threshold ───────────────────────────────────────────
 # Root causes with fewer examples than this (after diff filtering) are dropped.
@@ -66,7 +80,7 @@ MAX_EXAMPLES_PER_RC = 5     # used only when BALANCE_STRATEGY = 'cap'
 # Fraction of examples (per root cause, stratified) used for skill building.
 # The rest goes to the evaluation set.
 TRAIN_RATIO  = 0.30   # 30% → skill examples, 70% → evaluation
-RANDOM_SEED  = 42
+RANDOM_SEED  = 17
 
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -138,8 +152,27 @@ def main(input_path: Path, no_split: bool = True):
     df = df[df["api_status"] == "ok"].copy()
     print(f"Dropped {before - len(df)} rows (not fetched / errors). Remaining: {len(df)}")
 
-    # ── Step 2: Diff size filter ──────────────────────────────────────────────
-    separator(f"Step 2 — Diff size filter (≤{MAX_DIFF_LINES} lines, ≤{MAX_DIFF_FILES} files)")
+    # ── Step 2: Commit type filter ────────────────────────────────────────────
+    if FILTER_COMMIT_TYPE is not None:
+        separator(f"Step 2 — Commit type filter (keep commit_type = {FILTER_COMMIT_TYPE!r})")
+        before = len(df)
+        df = df[df["commit_type"] == FILTER_COMMIT_TYPE].copy()
+        print(f"Dropped {before - len(df)} rows (commit_type ≠ {FILTER_COMMIT_TYPE!r}). Remaining: {len(df)}")
+    else:
+        separator("Step 2 — Commit type filter skipped (FILTER_COMMIT_TYPE = None)")
+        print(f"  Commit type distribution:\n{df['commit_type'].value_counts(dropna=False).to_string()}")
+
+    # ── Step 3: Issue description filter ─────────────────────────────────────
+    if REQUIRE_ISSUE_DESCRIPTION:
+        separator("Step 3 — Issue description filter (drop null / empty descriptions)")
+        before = len(df)
+        df = df[df["issue_description"].notna() & (df["issue_description"].str.strip() != "")].copy()
+        print(f"Dropped {before - len(df)} rows (missing issue description). Remaining: {len(df)}")
+    else:
+        separator("Step 3 — Issue description filter skipped (REQUIRE_ISSUE_DESCRIPTION = False)")
+
+    # ── Step 4: Diff size filter ──────────────────────────────────────────────
+    separator(f"Step 4 — Diff size filter (≤{MAX_DIFF_LINES} lines, ≤{MAX_DIFF_FILES} files)")
     before = len(df)
     df = df[
         (df["diff_lines"] <= MAX_DIFF_LINES) &
@@ -150,9 +183,23 @@ def main(input_path: Path, no_split: bool = True):
           f"median: {df['diff_lines'].median():.1f}, max: {df['diff_lines'].max()}")
     print(f"diff_files — mean: {df['diff_files'].mean():.1f}, max: {df['diff_files'].max()}")
 
-    # ── Step 3: 1:1 root cause → dominant fix mapping ────────────────────────
+    # ── Step 5: Source file count filter ─────────────────────────────────────
+    if MAX_SOURCE_FILES is not None and "source_files_count" in df.columns:
+        separator(f"Step 5 — Source file count filter (≤{MAX_SOURCE_FILES} non-test Python files)")
+        before = len(df)
+        df = df[df["source_files_count"].isna() | (df["source_files_count"] <= MAX_SOURCE_FILES)].copy()
+        print(f"Dropped {before - len(df)} rows (source_files_count > {MAX_SOURCE_FILES}). Remaining: {len(df)}")
+        if df["source_files_count"].notna().any():
+            print(f"source_files_count — mean: {df['source_files_count'].mean():.1f}, "
+                  f"max: {df['source_files_count'].max()}")
+    elif MAX_SOURCE_FILES is not None:
+        separator("Step 5 — Source file count filter skipped (column not yet in dataset — re-run collect.py)")
+    else:
+        separator("Step 5 — Source file count filter skipped (MAX_SOURCE_FILES = None)")
+
+    # ── Step 6: 1:1 root cause → dominant fix mapping ────────────────────────
     if ENFORCE_DOMINANT_FIX:
-        separator("Step 3 — Enforce dominant fix per root cause (1:1 mapping)")
+        separator("Step 6 — Enforce dominant fix per root cause (1:1 mapping)")
         rc_to_fix = build_dominant_fix_map(df)
         print("\nDominant fix per root cause:")
         for rc, fx in sorted(rc_to_fix.items(),
@@ -165,10 +212,10 @@ def main(input_path: Path, no_split: bool = True):
         df = df[df["fix_grp"] == df["_dominant_fix"]].drop(columns=["_dominant_fix"])
         print(f"\nDropped {before - len(df)} rows (non-dominant fix). Remaining: {len(df)}")
     else:
-        separator("Step 3 — Skipped (ENFORCE_DOMINANT_FIX = False)")
+        separator("Step 6 — Skipped (ENFORCE_DOMINANT_FIX = False)")
 
-    # ── Step 4: Drop rare root causes ─────────────────────────────────────────
-    separator(f"Step 4 — Drop root causes with < {MIN_RC_COUNT} examples")
+    # ── Step 7: Drop rare root causes ─────────────────────────────────────────
+    separator(f"Step 7 — Drop root causes with < {MIN_RC_COUNT} examples")
     rc_counts = df["root_cause_grp"].value_counts()
     kept  = rc_counts[rc_counts >= MIN_RC_COUNT].index
     dropped_rcs = rc_counts[rc_counts < MIN_RC_COUNT]
@@ -180,20 +227,20 @@ def main(input_path: Path, no_split: bool = True):
     print(f"Remaining: {len(df)} rows")
     print_dist(df["root_cause_grp"], "Kept root causes")
 
-    # ── Step 5: Class balancing ───────────────────────────────────────────────
-    separator(f"Step 5 — Class balancing (strategy={BALANCE_STRATEGY!r}"
+    # ── Step 8: Class balancing ───────────────────────────────────────────────
+    separator(f"Step 8 — Class balancing (strategy={BALANCE_STRATEGY!r}"
               + (f", cap={MAX_EXAMPLES_PER_RC}" if BALANCE_STRATEGY == "cap" else "") + ")")
     before = len(df)
     df = apply_balance(df, BALANCE_STRATEGY, MAX_EXAMPLES_PER_RC, RANDOM_SEED)
     print(f"Rows before: {before}  →  after: {len(df)}")
     print_dist(df["root_cause_grp"], "Distribution after balancing")
 
-    # ── Step 6: Stratified train / eval split (opt-in via --split) ───────────
+    # ── Step 9: Stratified train / eval split (opt-in via --split) ───────────
     if no_split:
-        separator("Step 6 — No split: full filtered dataset written to eval set")
+        separator("Step 9 — No split: full filtered dataset written to eval set")
         df_eval = df
     else:
-        separator(f"Step 6 — Stratified split ({TRAIN_RATIO:.0%} skill / {1-TRAIN_RATIO:.0%} eval)")
+        separator(f"Step 9 — Stratified split ({TRAIN_RATIO:.0%} skill / {1-TRAIN_RATIO:.0%} eval)")
         df_train, df_eval = stratified_split(df, TRAIN_RATIO, RANDOM_SEED)
         df_train.to_csv(TRAIN_OUT)
 
@@ -225,16 +272,19 @@ def main(input_path: Path, no_split: bool = True):
 
     separator()
     print(f"\nActive constants:")
-    print(f"  MAX_DIFF_LINES       = {MAX_DIFF_LINES}")
-    print(f"  MAX_DIFF_FILES       = {MAX_DIFF_FILES}")
-    print(f"  MIN_RC_COUNT         = {MIN_RC_COUNT}")
-    print(f"  ENFORCE_DOMINANT_FIX = {ENFORCE_DOMINANT_FIX}")
-    print(f"  BALANCE_STRATEGY     = {BALANCE_STRATEGY!r}")
+    print(f"  FILTER_COMMIT_TYPE        = {FILTER_COMMIT_TYPE!r}")
+    print(f"  REQUIRE_ISSUE_DESCRIPTION = {REQUIRE_ISSUE_DESCRIPTION}")
+    print(f"  MAX_DIFF_LINES            = {MAX_DIFF_LINES}")
+    print(f"  MAX_DIFF_FILES            = {MAX_DIFF_FILES}")
+    print(f"  MAX_SOURCE_FILES          = {MAX_SOURCE_FILES}")
+    print(f"  MIN_RC_COUNT              = {MIN_RC_COUNT}")
+    print(f"  ENFORCE_DOMINANT_FIX      = {ENFORCE_DOMINANT_FIX}")
+    print(f"  BALANCE_STRATEGY          = {BALANCE_STRATEGY!r}")
     if BALANCE_STRATEGY == "cap":
-        print(f"  MAX_EXAMPLES_PER_RC  = {MAX_EXAMPLES_PER_RC}")
+        print(f"  MAX_EXAMPLES_PER_RC       = {MAX_EXAMPLES_PER_RC}")
     if not no_split:
-        print(f"  TRAIN_RATIO          = {TRAIN_RATIO}")
-        print(f"  RANDOM_SEED          = {RANDOM_SEED}")
+        print(f"  TRAIN_RATIO               = {TRAIN_RATIO}")
+        print(f"  RANDOM_SEED               = {RANDOM_SEED}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,18 @@
+{
+  "prompt_id": 0,
+  "config": "without_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "pandas",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model did not identify that 'raise KeyError' was incorrectly placed unconditionally after the if/elif chain (always executing). Instead, it focused on boundary conditions in searchsorted logic.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix moves 'raise KeyError' into an 'else' clause to make it conditional. The model keeps 'raise KeyError' at the end (though each branch returns, making it functionally similar), but the model's primary changes are to the searchsorted boundary logic, not the raise condition pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "While the model's fix ensures raise KeyError is only reached when no condition matches (via early returns), the non-EH changes use 't2.value + 1' with 'side' default instead of 'side=right' searchsorted, which may not be semantically equivalent. More importantly, the model's fix doesn't match the ground truth's refactoring to use left/right searchsorted sides, and the EH fix itself (raise placement) is only incidentally correct due to early returns rather than an explicit else clause.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Raising"
+  ],
+  "anti_patterns_evidence": "The fix introduces `raise KeyError` (bare class raise, no instance or message) at the end of the resolution-based slice logic. Raising the raw `KeyError` class without a descriptive argument or a more specific exception type makes it harder for callers to understand what key or resolution was invalid. While `KeyError` is not as broad as `Exception`, raising it as a bare class with no message is a form of too-broad/uninformative raising \u2014 callers cannot distinguish which resolution string was unrecognised."
+}

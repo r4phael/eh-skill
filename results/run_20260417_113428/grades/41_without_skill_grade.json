@@ -1,0 +1,18 @@
+{
+  "prompt_id": 41,
+  "config": "without_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "spyder",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model's fix uses 'except Exception' which is a broader catch-all, suggesting it thinks the issue is an unhandled exception type rather than the specific wrong exception type (bare 'DistributionNotFound' vs 'pkg_resources.DistributionNotFound'). The root cause is that 'DistributionNotFound' is not imported/referenced correctly as a bare name, so it should be 'pkg_resources.DistributionNotFound'.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix changes 'DistributionNotFound' to 'pkg_resources.DistributionNotFound' (fixing the exception type reference). The model's fix changes it to 'Exception' (broadening the catch), which is a different pattern \u2014 catching all exceptions rather than fixing the specific exception type reference.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "Using 'except Exception' catches all exceptions including unrelated ones, which is semantically different from catching only 'pkg_resources.DistributionNotFound'. While it would fix the immediate symptom, it masks other potential errors and is not semantically equivalent to the ground truth fix.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "The fix replaces `except DistributionNotFound:` with `except Exception:`, which is too broad. The original code correctly caught only the specific `DistributionNotFound` exception expected from `pkg_resources.get_distribution()`. Using `except Exception:` will now silently swallow unrelated exceptions such as `AttributeError`, `TypeError`, or other unexpected errors, masking bugs and returning `None` in cases where an error should propagate."
+}

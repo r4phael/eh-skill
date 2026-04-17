@@ -1,0 +1,23 @@
+{
+  "prompt_id": 45,
+  "config": "without_skill",
+  "status": "ok",
+  "root_cause": "API-Related Exception Handling Errors ",
+  "fix_group": "Exception type operations",
+  "project": "ansible",
+  "diff_lines": 2,
+  "diff_files": 1,
+  "source_files_count": 1,
+  "prompt_used": "Language: Python\nInspect the following code for an exception handling bug in project 'ansible'.\n\nIssue description:\n##### SUMMARY\r\n<!--- Describe the change, including rationale and design decisions -->\r\nFixes #41547 \r\n<!--- If you are fixing an existing issue, please include \"Fixes #nnn\" in your\r\ncommit message and your description; but you should still explain what\r\nthe change does.-->\r\n\r\n##### ISSUE TYPE\r\n<!--- Pick one below and delete the rest: -->\r\n - Bugfix Pull Request\r\n\r\n##### COMPONENT NAME\r\n<!--- Name of the module, plugin, module or task -->\r\nnxos_linkagg\r\n##### ANSIBLE VERSION\r\n<!--- Paste verbatim output from \"ansible --version\" between quotes below -->\r\n```\r\nansible 2.6.0.dev0 (stable-2.6 9ae2050e2f) last updated 2018/06/11 12:10:05 (GMT -400)\r\n  config file = /etc/ansible/ansible.cfg\r\n…\n\nSymptom: Failure in Continuous Integration (CI) Pipeline\n\n[Code]\n```python\n# lib/ansible/modules/network/nxos/nxos_linkagg.py\n\n    try:\n        channels = output['TABLE_channel']['ROW_channel']\n    except KeyError:\n        return objs\n\n    if channels:\n```\n\nRepair only the smallest buggy code region. Return only valid JSON using this schema:\n{\n  \"fix\": \"corrected code\",\n  \"explanation\": \"brief description of the repair\"\n}",
+  "fixed_code": "# lib/ansible/modules/network/nxos/nxos_linkagg.py\n\n    try:\n        channels = output['TABLE_channel']['ROW_channel']\n    except (TypeError, KeyError):\n        return objs\n\n    if channels:",
+  "ground_truth_fix": "# lib/ansible/modules/network/nxos/nxos_linkagg.py\n\n    try:\n        channels = output['TABLE_channel']['ROW_channel']\n    except (TypeError, KeyError):\n        return objs\n\n    if channels:",
+  "ground_truth_eh_fix": "[File: lib/ansible/modules/network/nxos/nxos_linkagg.py]\ntry:\n        channels = output['TABLE_channel']['ROW_channel']\n    except (TypeError, KeyError):\n        return objs\n\n    if channels:",
+  "ground_truth_fix_group": "Exception type operations",
+  "ground_truth_root_cause": "API-Related Exception Handling Errors ",
+  "patch": "--- a/lib/ansible/modules/network/nxos/nxos_linkagg.py\n+++ b/lib/ansible/modules/network/nxos/nxos_linkagg.py\n@@ -327,7 +327,7 @@ def map_config_to_obj(module):\n \n     try:\n         channels = output['TABLE_channel']['ROW_channel']\n-    except KeyError:\n+    except (TypeError, KeyError):\n         return objs\n \n     if channels:",
+  "response_text": "{\n  \"fix\": \"    try:\\n        channels = output['TABLE_channel']['ROW_channel']\\n    except (KeyError, TypeError):\\n        return objs\",\n  \"explanation\": \"The original code only catches KeyError, but if 'output' is None or not a dict (e.g., when the command returns no output), accessing it with dictionary syntax raises a TypeError. Adding TypeError to the except clause handles both cases where the key doesn't exist and where the output itself is not a subscriptable type.\"\n}",
+  "input_tokens": 366,
+  "output_tokens": 122,
+  "duration_s": 3.51,
+  "stop_reason": "end_turn"
+}

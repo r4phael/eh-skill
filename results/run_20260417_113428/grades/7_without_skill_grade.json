@@ -1,0 +1,16 @@
+{
+  "prompt_id": 7,
+  "config": "without_skill",
+  "root_cause": "Unexpected Raising",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that the condition `if identifier:` raises an error when identifier IS provided (truthy), but identifier is optional so it should raise only when NOT provided \u2014 or not raise at all since it's optional. The model removes the erroneous raise for get_schema.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The ground truth fix removes the `if identifier: raise ValueError(...)` block entirely (since identifier is optional). The model's fix also removes that block, matching the fix pattern of removing the incorrect raise condition.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's proposed fix for get_schema removes the erroneous `if identifier: raise ValueError(...)` guard, which matches the ground truth exactly. The model also fixes the dispatch function's condition from `if rpc_command:` to `if not rpc_command:`, which is an additional correct fix beyond the ground truth scope but doesn't conflict with it.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

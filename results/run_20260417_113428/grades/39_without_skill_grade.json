@@ -1,0 +1,18 @@
+{
+  "prompt_id": 39,
+  "config": "without_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "numpy",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the issue as nm not being found or failing, but the ground truth shows the real bug is about wrong exception type handling (using OSError/CalledProcessError instead of FileNotFoundError) and missing logic for 32-bit vs 64-bit format checking with proper ValueError raises",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix pattern is 'Improve raising conditions' - specifically catching FileNotFoundError to skip the test, and adding conditional raises with informative ValueError messages for 32-bit vs 64-bit cases. The model's fix uses OSError and CalledProcessError with RuntimeError, which doesn't match the pattern of using pytest.skip and ValueError with format information",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix catches OSError and raises RuntimeError, while the ground truth catches FileNotFoundError and calls pytest.skip(). Additionally, the ground truth adds the critical 32-bit vs 64-bit logic check (sys.maxsize < 2**32) with pe-i386/pe-x86-64 format validation. The model's fix is semantically different - it raises exceptions instead of skipping, and completely misses the 32-bit format checking logic that was the actual bug",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Raising"
+  ],
+  "anti_patterns_evidence": "Both except branches raise RuntimeError (a generic exception type) rather than more specific or domain-appropriate exceptions. For example, 'raise RuntimeError(\"nm failed: ...\")' and 'raise RuntimeError(\"nm not found or not executable: ...\")' use a broad RuntimeError where more specific types (e.g., keeping subprocess.CalledProcessError or FileNotFoundError) would better convey the nature of the failure to callers."
+}

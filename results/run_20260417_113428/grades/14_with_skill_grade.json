@@ -1,0 +1,18 @@
+{
+  "prompt_id": 14,
+  "config": "with_skill",
+  "root_cause": "API-Related Exception Handling Errors ",
+  "fix_group": "Exception type operations",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model's fix addresses a completely different issue (creating a Python path for ansible-test) rather than the wrong exception type being caught (etree.XMLSyntaxError vs ElementTree.ParseError)",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix changes the exception type from etree.XMLSyntaxError to ElementTree.ParseError, but the model's fix introduces unrelated code about Python path management with no exception type correction",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed fix is entirely unrelated to the bug - it creates a function for getting ansible python paths rather than fixing the wrong exception type in the XML parsing try/except block",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Swallowing Exceptions"
+  ],
+  "anti_patterns_evidence": "The fix uses `except AttributeError: pass` \u2014 catching the exception and doing nothing (no logging, no re-raise, no recovery message). Execution silently continues after the except block, which is the classic try-except-pass swallowing pattern."
+}

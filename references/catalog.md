@@ -92,6 +92,34 @@ def get_user_age(data, user_id):
         raise ValueError(f"User '{user_id}' not found in dataset") from None
 ```
 
+**Variant — swallowed exception in multi-attempt fallback:**
+A common incorrect action is using `except EXC: pass` to move to a second attempt, then
+returning an empty value when the second attempt also fails. This silently discards failures.
+
+```python
+# BEFORE — first failure swallowed with pass; total failure returns {} silently
+def parse_data(source):
+    try:
+        return parse_format_a(source)
+    except ParseError:
+        pass                          # swallowed — no log, no re-raise
+
+    try:
+        return parse_format_b(source)
+    except ParseError:
+        return {}                     # silent empty return masks total failure
+
+# AFTER — fallback nested inside except; total failure raises explicitly
+def parse_data(source):
+    try:
+        return parse_format_a(source)
+    except ParseError:
+        try:
+            return parse_format_b(source)
+        except ParseError as e:
+            raise ParseError(f"All parse attempts failed for {source!r}") from e
+```
+
 ---
 
 ## 3. Missing Exception Raising Condition
@@ -157,12 +185,15 @@ def connect(host, port):
 ## 5. Incorrect Re-raising of Exceptions
 
 **Description.** An exception is caught and re-raised incorrectly, losing important
-debugging information such as the original stack trace or failure context.
+debugging information such as the original stack trace or failure context. This category
+also covers `raise` statements structurally placed outside an `else` clause in an
+if/elif chain, causing them to fire unconditionally instead of only on the unmatched path.
 
 **Symptoms.**
 - Incomplete or truncated stack traces
 - Loss of contextual information about the original failure
 - Reduced ability to diagnose root cause
+- A `raise` that fires after every branch of an if/elif chain, not just the fallthrough path
 
 **Designated Repair Pattern:** Improve re-raising logic
 
@@ -182,6 +213,30 @@ def parse_record(raw):
         raise RuntimeError(
             f"Failed to parse record: {raw[:50]!r}"
         ) from e  # preserves full chain
+```
+
+**Variant — structural placement: raise outside else clause fires unconditionally:**
+When branches in an if/elif chain do not all `return`, a `raise` placed after the chain
+(without an `else`) executes after every branch, not only when no branch matched.
+
+```python
+# BEFORE — raise fires after every branch because there is no else
+def resolve_mode(value, mode):
+    if mode == "fast":
+        result = fast_path(value)
+    elif mode == "safe":
+        result = safe_path(value)
+    raise KeyError(mode)          
+
+# AFTER — raise moved into else clause; fires only when no branch matched
+def resolve_mode(value, mode):
+    if mode == "fast":
+        result = fast_path(value)
+    elif mode == "safe":
+        result = safe_path(value)
+    else:
+        raise KeyError(mode)      
+    return result
 ```
 
 ---

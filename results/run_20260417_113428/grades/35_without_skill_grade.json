@@ -1,0 +1,16 @@
+{
+  "prompt_id": 35,
+  "config": "without_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model incorrectly identifies the bug as a syntax error due to double space in 'as  connection_error'. The actual root cause is a wrong exception type \u2014 the code only catches `requests.ConnectionError` but should also catch `ssl.SSLError`, since the newer pyvmomi raises `ssl.SSLError` instead of wrapping it in `requests.ConnectionError`.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds `ssl.SSLError` to the except clause as a tuple `(requests.ConnectionError, ssl.SSLError)`. The model's fix only removes the extra space, leaving the exception type unchanged and not adding `ssl.SSLError`.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix does not add `ssl.SSLError` to the except clause, so it still fails to catch the SSL exceptions raised by the newer pyvmomi version. The ground truth requires catching `(requests.ConnectionError, ssl.SSLError)`, but the model only catches `requests.ConnectionError`.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

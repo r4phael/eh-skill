@@ -1,0 +1,16 @@
+{
+  "prompt_id": 21,
+  "config": "without_skill",
+  "root_cause": "Improper Exception Message",
+  "fix_group": "Improve the message error",
+  "project": "lightning",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the error message uses `current` instead of `env_value` when reporting the CLI value, resulting in a misleading error message that shows the code value rather than the actual CLI value passed.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the correct fix pattern of improving the error message by replacing `{current}` with `{env_value}` in the f-string: `f'`--{name}={env_value}` set through the CLI.'`",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's fix is semantically identical to the ground truth: changing `f'`--{name}={current}` set through the CLI.'` to `f'`--{name}={env_value}` set through the CLI.'`, which correctly reports the CLI-provided value in the error message.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

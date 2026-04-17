@@ -1,0 +1,16 @@
+{
+  "prompt_id": 4,
+  "config": "with_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "ghunt",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the wrong exception type was being caught \u2014 only KeyError was handled, but IndexError was the actual exception being raised",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model adds IndexError to the except clause, matching the ground truth fix pattern of catching multiple exception types with a tuple: except (KeyError, IndexError)",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's fix 'except (KeyError, IndexError):' is identical to the ground truth fix, catching both KeyError and IndexError and returning False in either case",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

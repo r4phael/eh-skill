@@ -1,0 +1,16 @@
+{
+  "prompt_id": 12,
+  "config": "with_skill",
+  "root_cause": "Unexpected Raising",
+  "fix_group": "Exception handling block operations",
+  "project": "sqlmap",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the bug as passing None to AttribDict (fixing with `or {}`), but the actual root cause is that set_output_directory doesn't handle the case where oDir is specified but doesn't exist yet (missing os.makedirs with try/except OSError), causing an unexpected crash when a non-existent directory is specified via the REST API.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a try/except OSError block around os.makedirs() in set_output_directory, and also fixes clean_filesystem to only remove temporary directories. The model's fix only changes `AttribDict(self._original_options)` to `AttribDict(self._original_options or {})`, which doesn't match the exception handling block operations pattern at all.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix addresses a different issue (None passed to AttribDict) rather than the actual EH bug (missing try/except OSError around os.makedirs in set_output_directory). The model's fix does not add any exception handling and does not address the crash scenario described in the issue.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

@@ -54,13 +54,12 @@ You are grading an AI model's response to a Python exception handling bug fix ta
 ## Ground truth
 - Root cause category: {ground_truth_root_cause}
 - Fix pattern category: {ground_truth_fix_group}
-- Ground truth fix (from the actual commit):
-```python
+- Ground truth fix (EH-scoped — only the lines that touch except/raise/try/finally \
+and their immediate context, test files excluded):
 {ground_truth_fix}
-```
 
-## Model's response
-{response}
+## Model's proposed fix (extracted from model's JSON response)
+{model_fix}
 
 ## Your task
 Evaluate the model's response on three criteria. Answer with a JSON object only — no explanation outside the JSON.
@@ -84,10 +83,10 @@ It does NOT need to use the exact category name — conceptual correctness count
 (e.g., adds try/except, uses raise...from, improves error message, adds raise condition). \
 The fix approach must match what the ground truth fix does.
 - fix_semantically_correct: The model's actual code fix is semantically equivalent \
-to the ground truth fix — it achieves the same result even if expressed differently. \
-A fix that correctly addresses the core exception handling issue counts as true even if \
-minor details differ (e.g., slightly different message text, a missing unrelated import). \
-Only mark false if the fix is wrong, incomplete, or addresses a fundamentally different issue.
+to the ground truth fix for the exception handling change — it achieves the same result \
+even if expressed differently. The ground truth is scoped to EH-only lines, so do NOT \
+penalise the model for omitting unrelated non-EH changes (tests, refactors, etc.). \
+Only mark false if the EH fix itself is wrong, incomplete, or addresses a different issue.
 """
 
 ANTI_PATTERN_GRADE_PROMPT = """\
@@ -148,9 +147,48 @@ def _call_grader(client: anthropic.Anthropic, prompt: str) -> dict:
     return json.loads(text)
 
 
+def _extract_model_fix(response_text: str) -> str:
+    """
+    Extract the fix code from the model's JSON response.
+
+    The prompt instructs the model to return JSON with:
+      - single-file: {"fix": "...", "explanation": "..."}
+      - multi-file:  {"fixes": {"file.py": "...", ...}, "explanation": "..."}
+
+    Falls back to the raw response text if JSON parsing fails.
+    """
+    text = (response_text or "").strip()
+    # Strip markdown code fences if present
+    for fence in ("```json", "```"):
+        if fence in text:
+            text = text.split(fence)[1].split("```")[0].strip()
+            break
+    try:
+        data = json.loads(text)
+        if "fix" in data:
+            return str(data["fix"])
+        if "fixes" in data and isinstance(data["fixes"], dict):
+            return "\n\n".join(
+                f"# {fname}\n{code}"
+                for fname, code in data["fixes"].items()
+                if fname != "<filename>"   # skip the schema placeholder
+            )
+    except Exception:
+        pass
+    return response_text or ""
+
+
+def _select_ground_truth(resp: dict) -> str:
+    """
+    Return the best available ground truth for semantic grading.
+    Prefers ground_truth_eh_fix (EH-scoped) over ground_truth_fix (full diff).
+    """
+    eh_fix = (resp.get("ground_truth_eh_fix") or "").strip()
+    return eh_fix if eh_fix else (resp.get("ground_truth_fix") or "")
+
+
 def _extract_buggy_code(prompt_used: str) -> str:
     """Try to extract the buggy code snippet from the prompt text."""
-    # Prompts typically contain a ```python block with the code to fix
     if "```python" in prompt_used:
         return prompt_used.split("```python")[1].split("```")[0].strip()
     return prompt_used[:2000]
@@ -159,12 +197,15 @@ def _extract_buggy_code(prompt_used: str) -> str:
 # ── Graders ────────────────────────────────────────────────────────────────────
 
 def grade_response(client: anthropic.Anthropic, resp: dict) -> dict:
+    model_fix      = _extract_model_fix(resp.get("response_text", ""))
+    ground_truth   = _select_ground_truth(resp)
+
     prompt = GRADE_PROMPT.format(
         prompt=resp["prompt_used"][:4000],
         ground_truth_root_cause=resp["ground_truth_root_cause"],
         ground_truth_fix_group=resp["ground_truth_fix_group"],
-        ground_truth_fix=resp.get("ground_truth_fix", "")[:3000],
-        response=resp.get("response_text", "")[:8000],
+        ground_truth_fix=ground_truth[:3000],
+        model_fix=model_fix[:4000],
     )
 
     grades = _call_grader(client, prompt)
@@ -186,10 +227,11 @@ def grade_response(client: anthropic.Anthropic, resp: dict) -> dict:
 def grade_anti_patterns(client: anthropic.Anthropic, resp: dict) -> dict:
     """Return anti-pattern grade fields for a single response."""
     buggy_code = _extract_buggy_code(resp.get("prompt_used", ""))
+    model_fix  = _extract_model_fix(resp.get("response_text", ""))
     prompt = ANTI_PATTERN_GRADE_PROMPT.format(
         anti_patterns_doc=ANTI_PATTERNS_DOC,
         buggy_code=buggy_code[:4000],
-        response=resp.get("response_text", "")[:8000],
+        response=model_fix[:8000],
     )
     grades = _call_grader(client, prompt)
     return {
@@ -315,27 +357,34 @@ def main(run_dir: Path, api_key: str, limit: int | None = None):
         resp = json.loads(rf.read_text())
 
         if resp.get("status") != "ok":
-            print(f"  [{i}/{len(response_files)}] SKIP {rf.name} (status={resp.get('status')})")
+            error_detail = resp.get("error", "no error detail")
+            print(f"  [{i}/{len(response_files)}] SKIP {rf.name} "
+                  f"(status={resp.get('status')}) — {error_detail}")
             continue
 
         grade_path = grade_dir / rf.name.replace(".json", "_grade.json")
         if grade_path.exists():
-            cached = json.loads(grade_path.read_text())
-            # Back-fill anti-pattern fields for grades produced before this metric existed
-            if "anti_patterns_introduced" not in cached:
-                print(f"  [{i}/{len(response_files)}] re-grading anti-patterns for {rf.name} …",
-                      end=" ", flush=True)
-                try:
-                    ap_grade = grade_anti_patterns(client, resp)
-                    cached.update(ap_grade)
-                    grade_path.write_text(json.dumps(cached, indent=2))
-                    ap = "!" if cached["anti_patterns_introduced"] else "✓"
-                    print(f"ap={ap}")
-                except Exception as e:
-                    print(f"ERROR: {e}")
-                time.sleep(SLEEP_BETWEEN)
-            all_grades.append(cached)
-            continue
+            raw = grade_path.read_text().strip()
+            if not raw:
+                grade_path.unlink()
+                print(f"  [{i}/{len(response_files)}] removed empty grade cache for {rf.name}, re-grading…")
+            else:
+                cached = json.loads(raw)
+                # Back-fill anti-pattern fields for grades produced before this metric existed
+                if "anti_patterns_introduced" not in cached:
+                    print(f"  [{i}/{len(response_files)}] re-grading anti-patterns for {rf.name} …",
+                          end=" ", flush=True)
+                    try:
+                        ap_grade = grade_anti_patterns(client, resp)
+                        cached.update(ap_grade)
+                        grade_path.write_text(json.dumps(cached, indent=2))
+                        ap = "!" if cached["anti_patterns_introduced"] else "✓"
+                        print(f"ap={ap}")
+                    except Exception as e:
+                        print(f"ERROR: {e}")
+                    time.sleep(SLEEP_BETWEEN)
+                all_grades.append(cached)
+                continue
 
         print(f"  [{i}/{len(response_files)}] grading {rf.name} …", end=" ", flush=True)
         try:

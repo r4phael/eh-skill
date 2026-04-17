@@ -1,0 +1,19 @@
+{
+  "prompt_id": 3,
+  "config": "without_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "pytube",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that only one search pattern exists for ytInitialData, and that adding a second pattern (r'ytInitialData\\s*=\\s*') is needed to handle cases where the data is stored differently in the page.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the same fix pattern as the ground truth: iterating over multiple patterns in a list, with try/except HTMLParseError and pass for each, matching the 'Exception handling block operations' pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix returns {} after exhausting all patterns instead of raising RegexMatchError as the ground truth does. Additionally, the model adds a broad 'except Exception: pass' clause which silently swallows unexpected errors, diverging from the ground truth's behavior of only catching HTMLParseError and raising RegexMatchError when no pattern matches. This changes the error handling semantics significantly.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except",
+    "Swallowing Exceptions"
+  ],
+  "anti_patterns_evidence": "The fix introduces two separate anti-patterns: (1) `except Exception: pass` \u2014 a too-broad catch that silently swallows any exception beyond HTMLParseError, including programmer errors like TypeError or AttributeError; (2) both `except HTMLParseError: pass` and `except Exception: pass` are swallowing exceptions with no logging, re-raise, or recovery action, allowing execution to continue silently in an unexpected state."
+}

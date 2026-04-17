@@ -1,0 +1,16 @@
+{
+  "prompt_id": 27,
+  "config": "with_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "celery",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that calling r.get() in _on_ready causes exceptions to cascade unexpectedly when a task in the ResultSet raised an exception.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The model's fix uses propagate=False in r.get() to suppress exception propagation, while the ground truth fix adds a new raise_error task to t/integration/tasks.py to test the error scenario. The ground truth does NOT modify celery/result.py at all - it only adds a test task. The model's approach of using propagate=False is a different fix pattern than what the ground truth implements.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth fix only adds a new @shared_task called raise_error to t/integration/tasks.py and does not modify celery/result.py. The model's primary fix is to celery/result.py using propagate=False, which is not what the ground truth does. The model leaves t/integration/tasks.py unchanged, missing the addition of the raise_error task that is the actual ground truth fix.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

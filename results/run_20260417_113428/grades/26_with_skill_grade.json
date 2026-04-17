@@ -1,0 +1,16 @@
+{
+  "prompt_id": 26,
+  "config": "with_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "pyro",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model does not identify the missing validation/raise condition in __init__ as the root cause. Instead, it focuses on fixing mean/variance shape issues, which are separate bugs mentioned in the issue but not the EH bug.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a raise ValueError with a validation condition for extra_event_dims. The model's fix does not add any raise/validation logic; it instead modifies mean and variance properties to expand shapes.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed fix for torch_distribution.py does not include the critical raise ValueError check: 'if extra_event_dims > len(sample_shape + base_dist.batch_shape): raise ValueError(...)'. The EH fix is completely absent from the model's response.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

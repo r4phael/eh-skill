@@ -1,0 +1,16 @@
+{
+  "prompt_id": 16,
+  "config": "with_skill",
+  "root_cause": "Python Version Compatibility Issue ",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model does not identify the Python version compatibility issue (Python 3.6 raises PermissionError/OSError instead of KeyError). Instead, it adds ValueError to the except clause, which is unrelated to the actual bug.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a separate 'except OSError as e' block that checks errno for EACCES/EPERM and re-raises otherwise. The model instead adds ValueError to the existing KeyError except clause, which is a different pattern entirely.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix catches ValueError instead of OSError/PermissionError, which does not address the Python 3.6 compatibility issue where PermissionError (a subclass of OSError) is raised. The ground truth specifically handles OSError with errno checking and re-raises for other cases, while the model's fix would silently swallow ValueErrors and miss the actual PermissionError.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

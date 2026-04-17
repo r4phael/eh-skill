@@ -1,0 +1,16 @@
+{
+  "prompt_id": 36,
+  "config": "with_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "netbox",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model does not clearly identify the root cause. The actual bug is that when neither outer_width nor outer_depth is set, outer_unit is never cleared (set to ''), causing a NOT NULL constraint violation. The model's fix only changes `self.length_unit = ''` to `self.outer_unit = ''` (a typo fix), but doesn't address the core logic issue of combining the two validation checks and ensuring outer_unit is cleared when no dimensions are set.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix consolidates the two separate raise conditions into one combined condition `if (self.outer_width or self.outer_depth) and not self.outer_unit` and adds an `else` branch to clear outer_unit. The model keeps the two separate raise conditions and only fixes the typo (`self.length_unit` \u2192 `self.outer_unit`), which is a different fix pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix only corrects a typo (`self.length_unit = ''` \u2192 `self.outer_unit = ''`) but keeps the original logic structure with two separate if-raise blocks. This means the case where outer_unit is not set but neither outer_width nor outer_depth is provided still won't clear outer_unit (the condition `if self.outer_unit and self.outer_width is None and self.outer_depth is None` only clears it when outer_unit IS set). The ground truth's `else` branch ensures outer_unit is cleared whenever the validation passes, which the model's fix does not achieve.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

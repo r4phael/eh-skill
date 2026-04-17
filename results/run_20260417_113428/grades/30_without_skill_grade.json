@@ -1,0 +1,16 @@
+{
+  "prompt_id": 30,
+  "config": "without_skill",
+  "root_cause": "Missing Exception Raising Condition",
+  "fix_group": "Improve raising conditions",
+  "project": "netbox",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the bug is a missing validation: when termination type doesn't match the actual object referenced by the ID, no ObjectDoesNotExist exception is caught and a proper ValidationError is not raised.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the correct fix pattern: adding try/except blocks to catch ObjectDoesNotExist and raise ValidationError for both termination_a and termination_b validations, matching the ground truth approach.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model uses `self.termination_a_type.get_object_for_this_type(pk=self.termination_a_id)` instead of the ground truth's `self.termination_a_type.model_class().objects.get(pk=self.termination_a_id)`. The `get_object_for_this_type` method is a Django ContentType method that may not exist or behave differently. Additionally, the model wraps the validation in `if self.termination_a_type_id and self.termination_a_id:` guards (which could skip validation when IDs are present but falsy), and the error message format differs slightly (though that's minor). The key semantic difference is the method used to query the object, which may not be equivalent.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

@@ -25,7 +25,7 @@ import anthropic
 PROMPTS_FILE   = Path("dataset/eval_prompts.json")
 SKILL_FILE     = Path("SKILL.md")
 CATALOG_FILE   = Path("references/catalog.md")
-EXAMPLES_FILE  = Path("examples/worked-examples-abstract.md")
+EXAMPLES_FILE  = Path("examples/worked-examples.md")
 RESULTS_ROOT   = Path("results")
 
 MODEL          = "claude-sonnet-4-6"
@@ -120,7 +120,8 @@ def main(api_key: str, run_dir: Path | None, prompt_variant: str, limit: int | N
 
     total      = len(prompts) * len(CONFIGURATIONS)
     n_done     = len(completed)
-    prompt_key = f"prompt_{prompt_variant}"
+    # Map CLI variant name to the key used in eval_prompts.json
+    prompt_key = "prompt_with_hint" if prompt_variant == "hint" else f"prompt_{prompt_variant}"
 
     for entry in prompts:
         pid = entry["id"]
@@ -153,8 +154,11 @@ def main(api_key: str, run_dir: Path | None, prompt_variant: str, limit: int | N
                 "project":      entry["project"],
                 "diff_lines":   entry["diff_lines"],
                 "diff_files":   entry["diff_files"],
-                "prompt_used":  prompt_text,
+                "source_files_count":        entry.get("source_files_count"),
+                "prompt_used":               prompt_text,
+                "fixed_code":                entry.get("fixed_code"),
                 "ground_truth_fix":          entry["ground_truth_fix"],
+                "ground_truth_eh_fix":       entry.get("ground_truth_eh_fix"),
                 "ground_truth_fix_group":    entry["ground_truth_fix_group"],
                 "ground_truth_root_cause":   entry["ground_truth_root_cause"],
                 "patch":                     entry["patch"],
@@ -164,8 +168,9 @@ def main(api_key: str, run_dir: Path | None, prompt_variant: str, limit: int | N
                 json.dumps(out, indent=2, ensure_ascii=False)
             )
 
-            completed.add(run_key)
-            ckpt_path.write_text(json.dumps(sorted(completed)))
+            if status == "ok":
+                completed.add(run_key)
+                ckpt_path.write_text(json.dumps(sorted(completed)))
             n_done += 1
 
             tokens = result.get("input_tokens", 0) + result.get("output_tokens", 0)

@@ -1,0 +1,16 @@
+{
+  "prompt_id": 35,
+  "config": "with_skill",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the wrong exception type is being caught \u2014 only `requests.ConnectionError` is caught, but `ssl.SSLError` also needs to be handled for SSL certificate verification failures.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies the correct fix pattern of adding `ssl.SSLError` to the except clause as a tuple `(requests.ConnectionError, ssl.SSLError)`, matching the ground truth's exception type operations approach.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's fix `except (requests.ConnectionError, ssl.SSLError) as connection_error:` is semantically identical to the ground truth fix, catching both exception types. The extra space before `connection_error` is a trivial whitespace difference that doesn't affect semantics.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

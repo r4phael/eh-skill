@@ -1,0 +1,16 @@
+{
+  "prompt_id": 26,
+  "config": "without_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "pyro",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model does not identify the missing validation/raise condition for extra_event_dims. Instead, it focuses on fixing the has_enumerate_support property placement and mean/variance shape issues, missing the core EH bug about the missing ValueError raise.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a raise ValueError condition when extra_event_dims > len(sample_shape + base_dist.batch_shape). The model's fix does not add any raise condition or validation check \u2014 it instead fixes structural issues (property decorator, mean/variance expansion) unrelated to the EH pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's proposed fix completely omits the critical EH change: adding `if extra_event_dims > len(sample_shape + base_dist.batch_shape): raise ValueError(...)`. The model addresses different bugs (mean/variance shape, has_enumerate_support property) but not the exception handling bug that is the subject of the task.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

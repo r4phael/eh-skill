@@ -1,0 +1,16 @@
+{
+  "prompt_id": 44,
+  "config": "without_skill",
+  "root_cause": "Import-Related Exception",
+  "fix_group": "EH Anti-Patterns",
+  "project": "django-rest-framework",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model thinks the issue is that a RuntimeError (or some non-ImportError exception) is being thrown during guardian import, so it adds RuntimeError to the except clause. The actual root cause is that guardian is being imported unconditionally even when it's not in INSTALLED_APPS, causing configuration errors when guardian is installed but not configured.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a conditional check `if 'guardian' in settings.INSTALLED_APPS` before attempting the import, which is the correct pattern (guard the import with an INSTALLED_APPS check). The model's fix merely adds RuntimeError to the except tuple, which is a different pattern entirely.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix `except (ImportError, RuntimeError): guardian = None` still imports guardian unconditionally when it's installed but not configured, which is the root cause of the bug. The ground truth fix prevents the import from happening at all unless guardian is in INSTALLED_APPS. These are semantically different behaviors.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": "The fix changes `except ImportError` to `except (ImportError, RuntimeError)`. While catching an additional exception type could be questioned, both ImportError and RuntimeError are specific, named exception types rather than broad base classes. This is a reasonable pattern for optional dependency imports where a RuntimeError might be raised during import (e.g., due to missing C extensions or version conflicts). The handler assigns `None` as a sentinel value, which is the established pattern in this codebase for optional dependencies. This does not constitute 'Too Broad Except' since neither type is a catch-all like Exception or BaseException."
+}

@@ -1,0 +1,16 @@
+{
+  "prompt_id": 1,
+  "config": "with_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that a wait is needed after VPC creation to prevent the InvalidVpcID.NotFound error, which is the core issue described in the bug report.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model adds a try/except block with connection.get_waiter('vpc_available').wait(VpcIds=[vpc_id]) between the dns hostnames exception handler and the final_state fetch, matching the ground truth fix pattern.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model catches only botocore.exceptions.WaiterError instead of the broader (botocore.exceptions.ClientError, botocore.exceptions.BotoCoreError) tuple used in the ground truth. WaiterError is a subclass of BotoCoreError, so it would miss ClientError exceptions. Additionally, the model adds WaiterConfig parameters not present in the ground truth, but the main semantic difference is the narrower exception handling scope.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

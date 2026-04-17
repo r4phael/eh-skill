@@ -1,0 +1,18 @@
+{
+  "prompt_id": 3,
+  "config": "with_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "pytube",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that only one search pattern exists for ytInitialData and a second pattern needs to be added as a fallback when the first fails.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model adds a second pattern 'ytInitialData\\s*=\\s*' as a fallback in a nested try/except, which matches the ground truth's approach of trying multiple patterns.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix returns {} when both patterns fail (swallowing the error silently), whereas the ground truth raises RegexMatchError after all patterns are exhausted. This is a meaningful semantic difference in error handling behavior. Additionally, the model uses nested try/except instead of a loop, but more critically it suppresses the final exception rather than raising it.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Nested Try-Except Blocks"
+  ],
+  "anti_patterns_evidence": "The fix introduces a nested try-except inside the outer except block: `except HTMLParseError: try: return parse_for_object(...) except HTMLParseError: return {}`. While only two levels deep (not three), this creates a nested try-except structure where the inner try is placed directly inside an except handler, making control flow harder to follow. However, this is only two levels of nesting, not three as described in the anti-pattern. On closer review, the reference requires three or more levels, so this may not fully qualify. That said, the pattern of nesting a try-except inside an except block is still a mild form of this anti-pattern."
+}

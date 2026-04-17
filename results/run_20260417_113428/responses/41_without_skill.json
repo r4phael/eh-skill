@@ -1,0 +1,23 @@
+{
+  "prompt_id": 41,
+  "config": "without_skill",
+  "status": "ok",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "spyder",
+  "diff_lines": 2,
+  "diff_files": 1,
+  "source_files_count": 1,
+  "prompt_used": "Language: Python\nInspect the following code for an exception handling bug in project 'spyder'.\n\nIssue description:\nThis breaks the profiler on my machine with the latest 4.x:\r\nhttps://github.com/spyder-ide/spyder/blob/44667b0795fb2c638388b1eb6a4c5b78e15bfe67/spyder/utils/programs.py#L880\r\n\r\nSpecifically:\r\n`from spyder.utils.programs import is_module_installed;print(is_module_installed('cProfile') and is_module_installed('pstats'))` returns false!\n\nSymptom: Failure to Handle Expected Exceptions\n\n[Code]\n```python\n# spyder/utils/programs.py\n    try:\n        ver = pkg_resources.get_distribution(package_name).version\n        return ver\n    except DistributionNotFound:\n        return None\n```\n\nRepair only the smallest buggy code region. Return only valid JSON using this schema:\n{\n  \"fix\": \"corrected code\",\n  \"explanation\": \"brief description of the repair\"\n}",
+  "fixed_code": "# spyder/utils/programs.py\n    try:\n        ver = pkg_resources.get_distribution(package_name).version\n        return ver\n    except pkg_resources.DistributionNotFound:\n        return None",
+  "ground_truth_fix": "# spyder/utils/programs.py\n    try:\n        ver = pkg_resources.get_distribution(package_name).version\n        return ver\n    except pkg_resources.DistributionNotFound:\n        return None",
+  "ground_truth_eh_fix": "[File: spyder/utils/programs.py]\ntry:\n        ver = pkg_resources.get_distribution(package_name).version\n        return ver\n    except pkg_resources.DistributionNotFound:\n        return None",
+  "ground_truth_fix_group": "Exception type operations",
+  "ground_truth_root_cause": "Wrong Exception Type",
+  "patch": "--- a/spyder/utils/programs.py\n+++ b/spyder/utils/programs.py\n@@ -877,7 +877,7 @@ def get_package_version(package_name):\n     try:\n         ver = pkg_resources.get_distribution(package_name).version\n         return ver\n-    except DistributionNotFound:\n+    except pkg_resources.DistributionNotFound:\n         return None",
+  "response_text": "Looking at the issue, the problem is that `is_module_installed` returns `False` for built-in modules like `cProfile` and `pstats` because `pkg_resources.get_distribution()` raises exceptions beyond just `DistributionNotFound` for built-in/stdlib modules.\n\nThe code only catches `DistributionNotFound`, but for stdlib modules, `pkg_resources` may raise other exceptions (like `Exception` or specifically a `VersionConflict` or other pkg_resources errors). More importantly, for stdlib modules that aren't distributions at all, the version check via `pkg_resources` fails, and the calling code in `is_module_installed` needs to fall back to checking if the module is importable.\n\nLooking at the context around line 880, the fix should catch a broader set of exceptions so that stdlib modules can be handled properly by the fallback import check:\n\n```json\n{\n  \"fix\": \"    try:\\n        ver = pkg_resources.get_distribution(package_name).version\\n        return ver\\n    except Exception:\\n        return None\",\n  \"explanation\": \"The code only caught `DistributionNotFound`, but stdlib modules like `cProfile` and `pstats` are not pip-installed distributions, so `pkg_resources.get_distribution()` can raise other exceptions (e.g., `pkg_resources.extern` related errors or general exceptions). By catching the broader `Exception`, the function returns `None` for any failure, allowing the caller (`is_module_installed`) to fall back to checking if the module is simply importable via `importlib`.\"\n}\n```",
+  "input_tokens": 264,
+  "output_tokens": 370,
+  "duration_s": 9.54,
+  "stop_reason": "end_turn"
+}

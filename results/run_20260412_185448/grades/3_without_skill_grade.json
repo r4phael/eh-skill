@@ -1,0 +1,18 @@
+{
+  "prompt_id": 3,
+  "config": "without_skill",
+  "root_cause": "Incorrect Handling Action",
+  "fix_group": "Exception handling block operations",
+  "project": "pytube",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that only one pattern is being searched and a second pattern 'ytInitialData\\s*=\\s*' needs to be added as a fallback search pattern.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model adds a second try/except block with the additional pattern, matching the ground truth's approach of trying multiple patterns with exception handling for each.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix returns {} when both patterns fail (via the second except HTMLParseError: return {}), whereas the ground truth raises RegexMatchError when all patterns are exhausted. This is a semantic difference in error handling behavior \u2014 silent failure vs. explicit exception raising.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Swallowing Exceptions"
+  ],
+  "anti_patterns_evidence": "The first try-except block uses `except HTMLParseError: pass`, which catches the exception and does nothing \u2014 no logging, no re-raise, no recovery action. Execution silently continues to the fallback pattern without any indication that the first parse attempt failed."
+}

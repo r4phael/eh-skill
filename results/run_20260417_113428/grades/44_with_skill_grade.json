@@ -1,0 +1,18 @@
+{
+  "prompt_id": 44,
+  "config": "with_skill",
+  "root_cause": "Import-Related Exception",
+  "fix_group": "EH Anti-Patterns",
+  "project": "django-rest-framework",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model changed `except ImportError` to `except Exception`, which doesn't address the real issue. The real problem is that guardian is imported unconditionally regardless of whether it's in INSTALLED_APPS, causing configuration errors when guardian is installed but not configured. The model didn't identify this as the root cause.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix adds a conditional check `if 'guardian' in settings.INSTALLED_APPS` before attempting the import, ensuring guardian is only imported when it's actually configured. The model's fix merely broadens the exception catch from `ImportError` to `Exception`, which is a different (and arguably worse) pattern that doesn't solve the underlying issue.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model's fix (`except Exception: guardian = None`) would catch configuration errors silently, but it doesn't prevent the import from being attempted when guardian is installed but not configured. The ground truth conditionally imports guardian only when it's in INSTALLED_APPS. These are semantically different: the model's approach catches errors after they occur, while the ground truth prevents the problematic import from happening in the first place. Additionally, broadening to `except Exception` is an EH anti-pattern that masks unrelated errors.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Too Broad Except"
+  ],
+  "anti_patterns_evidence": "The fix changes `except ImportError:` to `except Exception:`, which is broader than necessary. Only `ImportError` (or its subclass `ModuleNotFoundError`) is expected when importing a module. Using `except Exception:` would also catch unrelated errors such as `TypeError`, `AttributeError`, or other bugs within the guardian module itself, masking real problems."
+}

@@ -1,0 +1,19 @@
+{
+  "prompt_id": 46,
+  "config": "with_skill",
+  "root_cause": "Python Version Compatibility Issue ",
+  "fix_group": "Exception handling block operations",
+  "project": "ansible",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies that PYTHONPATH is set incorrectly when running without delegation, and proposes creating a get_ansible_python_path() function that handles the case where ansible is installed (not from source) by creating a temp directory with a symlink",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model adds a try/except AttributeError block to cache the python_path as a function attribute, matching the ground truth pattern exactly: 'try: return get_ansible_python_path.python_path except AttributeError: pass'",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's implementation is semantically equivalent to the ground truth: checks ANSIBLE_SOURCE_ROOT first, uses try/except AttributeError to cache the result as a function attribute, creates a temp dir with prefix 'ansible-test-', symlinks ANSIBLE_LIB_ROOT to 'ansible' subdirectory, and returns the path. The fix is placed in util_common.py and imported/used in ansible_util.py, matching the ground truth approach.",
+  "anti_patterns_introduced": true,
+  "anti_patterns_found": [
+    "Swallowing Exceptions",
+    "Try and Return"
+  ],
+  "anti_patterns_evidence": "In get_ansible_python_path(): `try: return get_ansible_python_path.python_path` followed by `except AttributeError: pass` \u2014 the try block exists solely to return a value, and the except block silently swallows the AttributeError with a bare pass, allowing execution to fall through. While this is a known Python caching idiom, it structurally matches both 'Try and Return' (try used purely to return a value) and 'Swallowing Exceptions' (except with pass and no logging or re-raise)."
+}

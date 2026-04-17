@@ -1,0 +1,16 @@
+{
+  "prompt_id": 23,
+  "config": "with_skill",
+  "root_cause": "Incorrect Re-raising of Exceptions ",
+  "fix_group": "Improve raising conditions",
+  "project": "sentry",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model identifies the missing space/period between 'Jira' and 'Ensure' in the error message string concatenation, which is the core issue causing the incorrect error message.",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model adds a period and space after 'Jira.' and capitalizes 'Jira' in 'Ensure that Jira is available', matching the ground truth's approach of improving the raise condition/error message.",
+  "fix_semantically_correct": true,
+  "fix_semantic_evidence": "The model's fix produces 'Could not fetch project list from Jira. Ensure that Jira is available and your account is still active.' which is semantically equivalent to the ground truth fix 'Could not fetch project list from Jira. Ensure that Jira is available and your account is still active.' \u2014 both add the missing period+space and capitalize 'Jira'. The string splitting differs slightly but the resulting message is identical.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

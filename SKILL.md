@@ -83,6 +83,8 @@ These guardrails apply when generating a fix from scratch, NOT when reproducing 
 - Re-raises should preserve original cause (use `raise NewException(...) from original`)
 - Stack traces should be preserved when re-raising
 - `finally` blocks should guarantee resource cleanup
+- **Exception scope:** when adding a new `except` clause near existing ones, match the exception types already used by similar handlers in the same function or module — do not invent a narrower type without justification
+- **Fallback patterns:** when implementing try-first/try-second logic, do NOT use `except EXC: pass` to advance to the next attempt — nest the fallback inside the `except` block; ensure the final fallback raises an explicit exception rather than returning an empty value silently
 
 ---
 

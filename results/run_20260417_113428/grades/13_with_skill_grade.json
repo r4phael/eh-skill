@@ -1,0 +1,16 @@
+{
+  "prompt_id": 13,
+  "config": "with_skill",
+  "root_cause": "Unexpected Raising",
+  "fix_group": "Exception handling block operations",
+  "project": "openbbterminal",
+  "root_cause_correct": true,
+  "root_cause_evidence": "The model correctly identifies that the bug is an unhandled ValueError when non-integer values are passed as moving average arguments via ns_parser.mov_avg.split(',').",
+  "fix_pattern_correct": true,
+  "fix_pattern_evidence": "The model applies a try/except ValueError block around the moving average parsing, matching the ground truth's approach of catching ValueError during int() conversion.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The model wraps the entire tuple comprehension in a single try/except and returns early on error, while the ground truth iterates individually and skips invalid entries (appending only valid ones). The ground truth allows partial success (valid MAs are still used), whereas the model's fix discards all MAs if any single value is invalid and returns early. This is a meaningful semantic difference in behavior.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

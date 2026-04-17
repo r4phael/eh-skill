@@ -1,0 +1,16 @@
+{
+  "prompt_id": 18,
+  "config": "with_skill",
+  "root_cause": "Improper Finally Block Usage",
+  "fix_group": "Change the the exception code logic",
+  "project": "altair",
+  "root_cause_correct": true,
+  "root_cause_evidence": "Model correctly identifies that the file descriptor from mkstemp needs to be closed with os.close(fd) to prevent Windows PermissionError when trying to delete the file",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "Ground truth replaces the try/finally block with a context manager (temporary_filename) that includes os.path.exists() check before removal. Model just adds os.close(fd) while keeping the same try/finally structure without existence check",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "Model's fix adds os.close(fd) which partially addresses the issue, but lacks the os.path.exists() guard before os.remove(htmlfile) that the ground truth includes. The ground truth's EH fix specifically uses a context manager with existence check to safely handle cleanup, which the model's fix does not replicate",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

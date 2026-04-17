@@ -78,6 +78,48 @@ def FUNC(*ARGS):
 
 ---
 
+## Example 2b — Incorrect Handling Action (fallback swallowing) → Nest fallback; raise on total failure
+
+**Root cause:** Incorrect Handling Action
+
+```python
+# BEFORE
+def FUNC(*ARGS):
+    try:
+        return ATTEMPT_1(*ARGS)
+    except EXC:
+        pass                    # swallowed — execution falls through
+
+    try:
+        return ATTEMPT_2(*ARGS)
+    except EXC:
+        return EMPTY_VALUE      # silent failure: total failure returns empty
+```
+
+⟹
+
+```python
+# AFTER
+def FUNC(*ARGS):
+    try:
+        return ATTEMPT_1(*ARGS)
+    except EXC:
+        try:
+            return ATTEMPT_2(*ARGS)
+        except EXC as e:
+            raise EXC_EXPLICIT(MSG) from e   # total failure is explicit
+```
+
+**provided**
+- `(→)` `ATTEMPT_1` and `ATTEMPT_2` are ordered fallback strategies for the same operation
+- `(→)` `except EXC: pass` in the first block silently discards the failure and gives no signal to callers
+- `(→)` returning `EMPTY_VALUE` when all attempts fail hides a real error from the caller
+- `(→)` nesting `ATTEMPT_2` inside the first `except` makes the fallback relationship explicit in the code structure
+- `(→)` `EXC_EXPLICIT` signals total failure with enough context for the caller to diagnose the problem
+- `(←)` when `ATTEMPT_1` succeeds its return value is unchanged; `ATTEMPT_2` is only tried on failure
+
+---
+
 ## Example 3 — Missing Exception Raising Condition → Add raise condition
 
 **Root cause:** Missing Exception Raising Condition
@@ -165,6 +207,41 @@ def FUNC(*ARGS):
 - `(→)` constructing a new exception object resets the traceback, making the true origin of the error hard to find
 - `(→)` `raise EXC(MSG) from e` preserves the exception type and explicitly chains `e` as the cause
 - `(←)` `HANDLER_STMT*` and control flow are unchanged; only the raise form is corrected
+
+---
+
+## Example 5b — Incorrect Re-raising (structural placement) → Move raise into else clause
+
+**Root cause:** Incorrect Re-raising of Exceptions
+
+```python
+# BEFORE
+def FUNC(*ARGS):
+    if PRED_1(ARG):
+        BLOCK_1
+    elif PRED_2(ARG):
+        BLOCK_2
+    raise EXC(MSG)          # always executes — fires after BLOCK_1 or BLOCK_2 too
+```
+
+⟹
+
+```python
+# AFTER
+def FUNC(*ARGS):
+    if PRED_1(ARG):
+        BLOCK_1
+    elif PRED_2(ARG):
+        BLOCK_2
+    else:
+        raise EXC(MSG)      # fires only when no branch matched
+```
+
+**provided**
+- `(→)` `BLOCK_1` and `BLOCK_2` do not `return` or `raise`, so execution falls through to the `raise` after any branch
+- `(→)` the intent is to raise only on the unmatched path; the missing `else` makes it unconditional
+- `(→)` adding `else:` makes the raise conditional on no branch matching, restoring the intended guard semantics
+- `(←)` `BLOCK_1`, `BLOCK_2`, `PRED_1`, `PRED_2`, and `MSG` are unchanged; only the structural placement is fixed
 
 ---
 

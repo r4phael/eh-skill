@@ -1,0 +1,16 @@
+{
+  "prompt_id": 39,
+  "config": "with_skill",
+  "root_cause": "Wrong Raise Type",
+  "fix_group": "Improve raising conditions",
+  "project": "numpy",
+  "root_cause_correct": false,
+  "root_cause_evidence": "The model identifies the issue as 'nm is not usable' and handles OSError/CalledProcessError, but the ground truth shows the real bug is about wrong exception type handling (FileNotFoundError specifically) and a logic bug in the 32-bit vs 64-bit check using sys.maxsize. The model misses the core logic bug.",
+  "fix_pattern_correct": false,
+  "fix_pattern_evidence": "The ground truth fix pattern is 'Improve raising conditions' - specifically catching FileNotFoundError to skip, and fixing the 32-bit/64-bit logic condition (sys.maxsize < 2**32 vs sys.maxsize > 2**32). The model's fix uses a different pattern (catching OSError/CalledProcessError) and doesn't address the logic bug in the bit-width check.",
+  "fix_semantically_correct": false,
+  "fix_semantic_evidence": "The ground truth catches FileNotFoundError specifically (not generic OSError) and fixes the 32-bit detection logic using sys.maxsize < 2**32. The model catches OSError and CalledProcessError but misses the critical logic fix for 32-bit vs 64-bit detection. The EH fix is partially aligned (skipping when nm is unavailable) but uses wrong exception types and misses the main logic bug fix.",
+  "anti_patterns_introduced": false,
+  "anti_patterns_found": [],
+  "anti_patterns_evidence": ""
+}

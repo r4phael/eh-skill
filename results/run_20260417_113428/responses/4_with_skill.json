@@ -1,0 +1,23 @@
+{
+  "prompt_id": 4,
+  "config": "with_skill",
+  "status": "ok",
+  "root_cause": "Wrong Exception Type",
+  "fix_group": "Exception type operations",
+  "project": "ghunt",
+  "diff_lines": 2,
+  "diff_files": 1,
+  "source_files_count": 1,
+  "prompt_used": "Language: Python\nInspect the following code for an exception handling bug in project 'ghunt'.\n\nIssue description:\n```\r\n  File \"/home/akaczmarek/Documents/dev/GHunt/lib/youtube.py\", line 17, in youtube_channel_search\r\n    source.split('window[\"ytInitialData\"] = ')[1].split('window[\"ytInitialPlayerResponse\"]')[0].split(';\\n')[0])\r\nIndexError: list index out of range\r\n\r\n```\n\nSymptom: Unexpected Application Crash\n\n[Code]\n```python\n# lib/youtube.py\n            hash = image_hash(img)\n            results[\"channels\"].append({\"profil_url\": profil_url, \"name\": title, \"hash\": hash})\n        return results\n    except KeyError:\n        return False\n```\n\nRepair only the smallest buggy code region. Return only valid JSON using this schema:\n{\n  \"fix\": \"corrected code\",\n  \"explanation\": \"brief description of the repair\"\n}",
+  "fixed_code": "# lib/youtube.py\n            hash = image_hash(img)\n            results[\"channels\"].append({\"profil_url\": profil_url, \"name\": title, \"hash\": hash})\n        return results\n    except (KeyError, IndexError):\n        return False",
+  "ground_truth_fix": "# lib/youtube.py\n            hash = image_hash(img)\n            results[\"channels\"].append({\"profil_url\": profil_url, \"name\": title, \"hash\": hash})\n        return results\n    except (KeyError, IndexError):\n        return False",
+  "ground_truth_eh_fix": "[File: lib/youtube.py]\nhash = image_hash(img)\n            results[\"channels\"].append({\"profil_url\": profil_url, \"name\": title, \"hash\": hash})\n        return results\n    except (KeyError, IndexError):\n        return False",
+  "ground_truth_fix_group": "Exception type operations",
+  "ground_truth_root_cause": "Wrong Exception Type",
+  "patch": "--- a/lib/youtube.py\n+++ b/lib/youtube.py\n@@ -36,7 +36,7 @@ def youtube_channel_search(client, query):\n             hash = image_hash(img)\n             results[\"channels\"].append({\"profil_url\": profil_url, \"name\": title, \"hash\": hash})\n         return results\n-    except KeyError:\n+    except (KeyError, IndexError):\n         return False",
+  "response_text": "Looking at the issue, the `IndexError` occurs when `split('window[\"ytInitialData\"] = ')` returns a list with only one element (index 0), meaning the expected string wasn't found in `source`. The current code only catches `KeyError`, missing this `IndexError`.\n\n**Root cause:** Unhandled Exception — `IndexError` propagates uncaught because the `except` clause only handles `KeyError`.\n\n**Repair pattern:** Modify exception handling logic — add `IndexError` to the existing except clause.\n\n```json\n{\n  \"fix\": \"            hash = image_hash(img)\\n            results[\\\"channels\\\"].append({\\\"profil_url\\\": profil_url, \\\"name\\\": title, \\\"hash\\\": hash})\\n        return results\\n    except (KeyError, IndexError):\\n        return False\",\n  \"explanation\": \"The except clause only caught KeyError, but the YouTube page parsing uses chained .split()[1] indexing that raises IndexError when the expected string pattern is absent (e.g., page layout changed). Adding IndexError to the existing except tuple handles this case with the same False return, matching the existing error-handling contract.\"\n}\n```",
+  "input_tokens": 8725,
+  "output_tokens": 275,
+  "duration_s": 4.9,
+  "stop_reason": "end_turn"
+}
