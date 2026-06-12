@@ -9,12 +9,17 @@ Results are saved to results/run_<timestamp>/responses/.
 Resumable: already-completed prompt/config pairs are skipped on re-run.
 
 Usage:
-  python scripts/run_eval.py --api-key KEY [--run-dir PATH] [--prompt-variant minimal|hint]
+  # Claude Pro subscription (default)
+  python scripts/run_eval.py [--run-dir PATH] [--prompt-variant minimal|hint]
+
+  # Anthropic API key
+  python scripts/run_eval.py --backend api --api-key KEY [--run-dir PATH]
 """
 
 import argparse
 import json
 import os
+import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
@@ -32,6 +37,11 @@ MODEL          = "claude-sonnet-4-6"
 MAX_TOKENS     = 2048
 TEMPERATURE    = 0.0          # deterministic for reproducibility
 SLEEP_BETWEEN  = 1.0          # seconds between API calls
+
+# ── Backend ───────────────────────────────────────────────────────────────────
+# "subscription" uses the `claude` CLI (Claude Pro / Max plan, no API key needed)
+# "api"          uses the Anthropic Python SDK (requires --api-key)
+BACKEND        = "subscription"
 
 CONFIGURATIONS = ["without_skill", "with_skill"]
 
@@ -52,7 +62,36 @@ def load_skill_system_prompt() -> str:
 
 # ── Runner ────────────────────────────────────────────────────────────────────
 
-def run_prompt(client: anthropic.Anthropic, prompt: str, system: str | None) -> dict:
+def _run_subscription(prompt: str, system: str | None) -> dict:
+    """Call the `claude` CLI using the user's Pro/Max subscription."""
+    args = [
+        "claude", "--print",
+        "--output-format", "text",
+        "--model", MODEL,
+    ]
+    if system:
+        args += ["--system-prompt", system]
+
+    t0 = time.time()
+    proc = subprocess.run(args, input=prompt, capture_output=True, text=True, timeout=180)
+    elapsed = round(time.time() - t0, 2)
+
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or f"claude exited with code {proc.returncode}")
+
+    return {
+        "response_text": proc.stdout.strip(),
+        "input_tokens":  0,
+        "output_tokens": 0,
+        "duration_s":    elapsed,
+        "stop_reason":   "end_turn",
+    }
+
+
+def run_prompt(client: anthropic.Anthropic | None, prompt: str, system: str | None) -> dict:
+    if BACKEND == "subscription":
+        return _run_subscription(prompt, system)
+
     kwargs = dict(
         model=MODEL,
         max_tokens=MAX_TOKENS,
@@ -75,8 +114,17 @@ def run_prompt(client: anthropic.Anthropic, prompt: str, system: str | None) -> 
     }
 
 
-def main(api_key: str, run_dir: Path | None, prompt_variant: str, limit: int | None = None):
-    client = anthropic.Anthropic(api_key=api_key)
+def main(api_key: str | None, run_dir: Path | None, prompt_variant: str, limit: int | None = None):
+    global BACKEND
+    if BACKEND == "api":
+        if not api_key:
+            api_key = os.environ.get("ANTHROPIC_API_KEY")
+        if not api_key:
+            raise SystemExit("--api-key is required when --backend=api")
+        client = anthropic.Anthropic(api_key=api_key)
+    else:
+        client = None
+        print("Backend: Claude Pro subscription (claude CLI)")
 
     # Load prompts
     prompts = json.loads(PROMPTS_FILE.read_text())
@@ -185,7 +233,12 @@ def main(api_key: str, run_dir: Path | None, prompt_variant: str, limit: int | N
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--api-key",        required=True)
+    parser.add_argument("--backend",        default="subscription",
+                        choices=["subscription", "api"],
+                        help="'subscription' uses the claude CLI (default); "
+                             "'api' uses the Anthropic SDK (requires --api-key)")
+    parser.add_argument("--api-key",        default=None,
+                        help="Anthropic API key (only needed with --backend=api)")
     parser.add_argument("--run-dir",        default=None, type=Path,
                         help="Resume an existing run directory")
     parser.add_argument("--prompt-variant", default="minimal",
@@ -194,4 +247,5 @@ if __name__ == "__main__":
     parser.add_argument("--limit", default=None, type=int,
                         help="Only run the first N prompts (for dry-runs)")
     args = parser.parse_args()
+    BACKEND = args.backend
     main(args.api_key, args.run_dir, args.prompt_variant, args.limit)

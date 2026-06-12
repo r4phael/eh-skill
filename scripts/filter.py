@@ -3,22 +3,20 @@ filter.py
 ---------
 Filters the enriched EH bugs dataset.
 
-Default (recommended): writes the entire filtered dataset to:
-  - dataset/eval_set.csv
+Two modes (--mode flag):
+  test  (default) — strict filters; requires exception assertions in tests;
+                    output: dataset/eval_set.csv
+  judge           — relaxed filters; no test requirement; larger dataset;
+                    output: dataset/eval_set_judge.csv
 
 With --split: also produces a skill-examples subset:
   - dataset/skill_examples.csv   (used to build/illustrate the skill)
-  - dataset/eval_set.csv         (used to evaluate skill vs. no-skill)
 
 All thresholds and balancing strategy are defined as CONSTANTS below —
 edit them here before running, no need to touch the logic.
 
 Usage:
-  python scripts/filter.py [--input PATH] [--split]
-
-Flags:
-  --split    Perform stratified train/eval split (produces skill_examples.csv).
-             By default the full filtered dataset is written to eval_set.csv.
+  python scripts/filter.py [--mode test|judge] [--input PATH] [--split]
 """
 
 import argparse
@@ -27,13 +25,13 @@ from pathlib import Path
 import pandas as pd
 
 # ══════════════════════════════════════════════════════════════════════════════
-# CONSTANTS — edit these to tune filtering and balancing
+# CONSTANTS — defaults for 'test' mode (strict)
 # ══════════════════════════════════════════════════════════════════════════════
 
 # ── Input / output ────────────────────────────────────────────────────────────
 INPUT_PATH   = Path("dataset/eh_bugs_enriched.csv")
 TRAIN_OUT    = Path("dataset/skill_examples.csv")
-EVAL_OUT     = Path("dataset/eval_set.csv")
+EVAL_OUT     = Path("dataset/eval_set.csv")         # overridden in judge mode
 
 # ── Diff size thresholds ──────────────────────────────────────────────────────
 # Commits with diffs larger than these are dropped (too complex to benchmark).
@@ -53,6 +51,11 @@ FILTER_COMMIT_TYPE: str | None = "fix_commit"
 # If True, drop rows where issue_description is null or empty/whitespace.
 # Requires collect.py to have been run with a GitHub token to fetch descriptions.
 REQUIRE_ISSUE_DESCRIPTION: bool = True
+
+# ── Exception test filter ─────────────────────────────────────────────────────
+# If True, drop rows where no test file in the diff has an exception assertion.
+# Requires collect.py to have populated the has_exception_test column.
+REQUIRE_EXCEPTION_TEST: bool = True
 
 # ── Root cause inclusion threshold ───────────────────────────────────────────
 # Root causes with fewer examples than this (after diff filtering) are dropped.
@@ -81,6 +84,19 @@ MAX_EXAMPLES_PER_RC = 5     # used only when BALANCE_STRATEGY = 'cap'
 # The rest goes to the evaluation set.
 TRAIN_RATIO  = 0.30   # 30% → skill examples, 70% → evaluation
 RANDOM_SEED  = 17
+
+# ══════════════════════════════════════════════════════════════════════════════
+# MODE OVERRIDES — applied when --mode judge is passed
+# ══════════════════════════════════════════════════════════════════════════════
+
+JUDGE_MODE_OVERRIDES = {
+    "EVAL_OUT":                    Path("dataset/eval_set_judge.csv"),
+    "REQUIRE_EXCEPTION_TEST":      False,
+    "REQUIRE_ISSUE_DESCRIPTION":   False,
+    "MAX_DIFF_LINES":              300,
+    "MAX_DIFF_FILES":              10,
+    "BALANCE_STRATEGY":            "none",
+}
 
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -139,7 +155,23 @@ def stratified_split(df: pd.DataFrame, train_ratio: float, seed: int):
     return pd.concat(train_parts).sort_index(), pd.concat(eval_parts).sort_index()
 
 
-def main(input_path: Path, no_split: bool = True):
+def main(input_path: Path, no_split: bool = True, mode: str = "test"):
+    # ── Apply mode overrides ──────────────────────────────────────────────────
+    global EVAL_OUT, REQUIRE_EXCEPTION_TEST, REQUIRE_ISSUE_DESCRIPTION
+    global MAX_DIFF_LINES, MAX_DIFF_FILES, BALANCE_STRATEGY
+
+    if mode == "judge":
+        ovr = JUDGE_MODE_OVERRIDES
+        EVAL_OUT                  = ovr["EVAL_OUT"]
+        REQUIRE_EXCEPTION_TEST    = ovr["REQUIRE_EXCEPTION_TEST"]
+        REQUIRE_ISSUE_DESCRIPTION = ovr["REQUIRE_ISSUE_DESCRIPTION"]
+        MAX_DIFF_LINES            = ovr["MAX_DIFF_LINES"]
+        MAX_DIFF_FILES            = ovr["MAX_DIFF_FILES"]
+        BALANCE_STRATEGY          = ovr["BALANCE_STRATEGY"]
+        print(f"Mode: judge — relaxed filters, output → {EVAL_OUT}")
+    else:
+        print(f"Mode: test — strict filters, output → {EVAL_OUT}")
+
     # ── Load ──────────────────────────────────────────────────────────────────
     separator("Step 0 — Load enriched dataset")
     df = pd.read_csv(input_path, index_col=0)
@@ -170,6 +202,17 @@ def main(input_path: Path, no_split: bool = True):
         print(f"Dropped {before - len(df)} rows (missing issue description). Remaining: {len(df)}")
     else:
         separator("Step 3 — Issue description filter skipped (REQUIRE_ISSUE_DESCRIPTION = False)")
+
+    # ── Step 3b: Exception test filter ───────────────────────────────────────
+    if REQUIRE_EXCEPTION_TEST and "has_exception_test" in df.columns:
+        separator("Step 3b — Exception test filter (drop rows without exception assertions in tests)")
+        before = len(df)
+        df = df[df["has_exception_test"] == True].copy()
+        print(f"Dropped {before - len(df)} rows (no exception test). Remaining: {len(df)}")
+    elif REQUIRE_EXCEPTION_TEST:
+        separator("Step 3b — Exception test filter skipped (has_exception_test column missing — re-run collect.py)")
+    else:
+        separator("Step 3b — Exception test filter skipped (REQUIRE_EXCEPTION_TEST = False)")
 
     # ── Step 4: Diff size filter ──────────────────────────────────────────────
     separator(f"Step 4 — Diff size filter (≤{MAX_DIFF_LINES} lines, ≤{MAX_DIFF_FILES} files)")
@@ -274,6 +317,7 @@ def main(input_path: Path, no_split: bool = True):
     print(f"\nActive constants:")
     print(f"  FILTER_COMMIT_TYPE        = {FILTER_COMMIT_TYPE!r}")
     print(f"  REQUIRE_ISSUE_DESCRIPTION = {REQUIRE_ISSUE_DESCRIPTION}")
+    print(f"  REQUIRE_EXCEPTION_TEST    = {REQUIRE_EXCEPTION_TEST}")
     print(f"  MAX_DIFF_LINES            = {MAX_DIFF_LINES}")
     print(f"  MAX_DIFF_FILES            = {MAX_DIFF_FILES}")
     print(f"  MAX_SOURCE_FILES          = {MAX_SOURCE_FILES}")
@@ -294,5 +338,8 @@ if __name__ == "__main__":
                         help="Path to enriched CSV (output of collect.py)")
     parser.add_argument("--split", action="store_true",
                         help="Perform stratified train/eval split (produces skill_examples.csv)")
+    parser.add_argument("--mode", default="test", choices=["test", "judge"],
+                        help="'test' (strict, requires exception tests) or "
+                             "'judge' (relaxed, LLM-as-judge mode)")
     args = parser.parse_args()
-    main(args.input, no_split=not args.split)
+    main(args.input, no_split=not args.split, mode=args.mode)

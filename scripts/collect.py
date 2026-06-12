@@ -220,17 +220,19 @@ def fetch_commit(repo_url: str, sha: str, token: str | None) -> dict:
     # buggy/fixed code excludes test files; source_files_count = non-test py files
     buggy_code, fixed_code, source_files_count = _extract_before_after(py_files)
     has_test = _has_test_file(file_names)
+    has_exception_test = _has_exception_test(combined_patch)
 
     return {
-        "api_status":         "ok",
-        "diff_lines":         diff_lines,
-        "diff_files":         diff_files,
-        "source_files_count": source_files_count,
-        "changed_files":      json.dumps(file_names),
-        "patch":              combined_patch,
-        "buggy_code":         buggy_code,
-        "fixed_code":         fixed_code,
-        "has_test":           has_test,
+        "api_status":           "ok",
+        "diff_lines":           diff_lines,
+        "diff_files":           diff_files,
+        "source_files_count":   source_files_count,
+        "changed_files":        json.dumps(file_names),
+        "patch":                combined_patch,
+        "buggy_code":           buggy_code,
+        "fixed_code":           fixed_code,
+        "has_test":             has_test,
+        "has_exception_test":   has_exception_test,
     }
 
 
@@ -295,16 +297,57 @@ def fetch_issue_description(issue_url: str, token: str | None) -> tuple[str, str
 
 def _empty(status: str) -> dict:
     return {
-        "api_status":         status,
-        "diff_lines":         None,
-        "diff_files":         None,
-        "source_files_count": None,
-        "changed_files":      None,
-        "patch":              None,
-        "buggy_code":         None,
-        "fixed_code":         None,
-        "has_test":           None,
+        "api_status":           status,
+        "diff_lines":           None,
+        "diff_files":           None,
+        "source_files_count":   None,
+        "changed_files":        None,
+        "patch":                None,
+        "buggy_code":           None,
+        "fixed_code":           None,
+        "has_test":             None,
+        "has_exception_test":   None,
     }
+
+
+def _has_exception_test(patch: str) -> bool:
+    """
+    Two-tier detector: returns True if any test file in the patch has
+    explicit exception-assertion patterns (tier 1) or exception-named test
+    functions (tier 2).
+    """
+    _TIER1 = re.compile(
+        r"pytest\.raises\s*\(|assertraises\s*\(|@raises\s*\("
+        r"|assertraisesregex\s*\(|assertraisesregexp\s*\(|pytest\.warns\s*\(",
+        re.IGNORECASE,
+    )
+    _TIER2 = re.compile(
+        r"def test_.*(?:raise|error|exception|invalid|fail)\w*\s*\(",
+        re.IGNORECASE,
+    )
+
+    current_file: str | None = None
+    in_test_file = False
+
+    for raw_line in patch.splitlines():
+        # Track which file we're in (patch format: "# --- filename ---")
+        if raw_line.startswith("# --- ") and raw_line.endswith(" ---"):
+            current_file = raw_line[6:-4]
+            in_test_file = _is_test_file(current_file)
+            continue
+
+        if not in_test_file:
+            continue
+
+        # Only look at added lines (skip diff markers and removed lines)
+        if not raw_line.startswith("+") or raw_line.startswith("+++"):
+            continue
+
+        line = raw_line[1:]
+        if _TIER1.search(line) or _TIER2.search(line):
+            return True
+
+    return False
 
 
 def _has_test_file(file_names: list[str]) -> bool:
@@ -419,7 +462,7 @@ def main(input_path: Path, output_path: Path, token: str | None):
     enrichment_cols = [
         "api_status", "diff_lines", "diff_files", "source_files_count",
         "changed_files", "patch", "buggy_code", "fixed_code",
-        "has_test", "url_type", "issue_description", "commit_type",
+        "has_test", "has_exception_test", "url_type", "issue_description", "commit_type",
     ]
     for col in enrichment_cols:
         if col not in df.columns:
@@ -549,6 +592,19 @@ def main(input_path: Path, output_path: Path, token: str | None):
             df.loc[needs_has_test, "changed_files"].apply(_has_test_from_json)
         )
 
+    # Backfill has_exception_test for rows that were already ok (computed from patch)
+    if "has_exception_test" not in df.columns:
+        df["has_exception_test"] = None
+    needs_exception_test = (
+        (df["api_status"] == "ok") &
+        df["has_exception_test"].isna() &
+        df["patch"].notna()
+    )
+    if needs_exception_test.any():
+        df.loc[needs_exception_test, "has_exception_test"] = (
+            df.loc[needs_exception_test, "patch"].apply(_has_exception_test)
+        )
+
     # Backfill source_files_count for already-ok rows using patch column
     needs_source_count = (
         (df["api_status"] == "ok") &
@@ -626,6 +682,9 @@ def main(input_path: Path, output_path: Path, token: str | None):
 
     print(f"\nhas_test breakdown (ok rows):")
     print(ok["has_test"].value_counts(dropna=False).to_string())
+
+    print(f"\nhas_exception_test breakdown (ok rows):")
+    print(ok["has_exception_test"].value_counts(dropna=False).to_string())
 
     print(f"\nurl_type breakdown (ok rows):")
     print(ok["url_type"].value_counts(dropna=False).to_string())

@@ -27,20 +27,24 @@ tests/                # cases.md + run_eval.py (lightweight test runner)
 ## Running Evals
 
 ```bash
-# Run the full eval (95 prompts × 2 configs)
-python scripts/run_eval.py --api-key $ANTHROPIC_API_KEY
+# Run the full eval (95 prompts × 2 configs) — uses Claude Pro subscription by default
+python scripts/run_eval.py
 
 # Resume a previous run
-python scripts/run_eval.py --api-key $ANTHROPIC_API_KEY --run-dir results/run_<timestamp>
+python scripts/run_eval.py --run-dir results/run_<timestamp>
 
 # Dry-run with first N prompts
-python scripts/run_eval.py --api-key $ANTHROPIC_API_KEY --limit 5
+python scripts/run_eval.py --limit 5
 
 # Prompt variants: minimal (default) or hint
-python scripts/run_eval.py --api-key $ANTHROPIC_API_KEY --prompt-variant hint
+python scripts/run_eval.py --prompt-variant hint
 
 # Grade results
-python scripts/grade_eval.py --run-dir results/run_<timestamp> --api-key $ANTHROPIC_API_KEY
+python scripts/grade_eval.py --run-dir results/run_<timestamp>
+
+# Use Anthropic API key instead (--backend=api)
+python scripts/run_eval.py --backend api --api-key $ANTHROPIC_API_KEY
+python scripts/grade_eval.py --run-dir results/run_<timestamp> --backend api --api-key $ANTHROPIC_API_KEY
 ```
 
 ## Eval Configuration

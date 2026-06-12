@@ -17,16 +17,26 @@ Produces:
   results/run_<ts>/summary.md                         — human-readable report
 
 Usage:
-  python scripts/grade_eval.py --run-dir results/run_<timestamp> --api-key KEY
+  # Claude Pro subscription (default)
+  python scripts/grade_eval.py --run-dir results/run_<timestamp>
+
+  # Anthropic API key
+  python scripts/grade_eval.py --run-dir results/run_<timestamp> --backend api --api-key KEY
 """
 
 import argparse
 import json
+import subprocess
 import time
 from pathlib import Path
 
 import anthropic
 import pandas as pd
+
+# ── Backend ───────────────────────────────────────────────────────────────────
+# "subscription" uses the `claude` CLI (Claude Pro / Max plan, no API key needed)
+# "api"          uses the Anthropic Python SDK (requires --api-key)
+_BACKEND = "subscription"
 
 GRADER_MODEL  = "claude-sonnet-4-6"
 MAX_TOKENS    = 1024
@@ -82,11 +92,19 @@ It does NOT need to use the exact category name — conceptual correctness count
 - fix_pattern_correct: The model's proposed fix applies the right pattern \
 (e.g., adds try/except, uses raise...from, improves error message, adds raise condition). \
 The fix approach must match what the ground truth fix does.
-- fix_semantically_correct: The model's actual code fix is semantically equivalent \
-to the ground truth fix for the exception handling change — it achieves the same result \
-even if expressed differently. The ground truth is scoped to EH-only lines, so do NOT \
-penalise the model for omitting unrelated non-EH changes (tests, refactors, etc.). \
-Only mark false if the EH fix itself is wrong, incomplete, or addresses a different issue.
+- fix_semantically_correct: The model's fix correctly addresses the exception handling \
+safety concern, even if it differs architecturally from the ground truth. \
+Use the ground truth only as a reference for WHAT problem needed solving — \
+not as the only acceptable solution. Mark TRUE if the model's fix: \
+(a) eliminates the crash/misbehaviour described in the issue, \
+(b) does not introduce new exception handling risks, and \
+(c) is a valid, defensible approach (e.g. getattr with a default is equivalent to \
+hasattr + assignment; a specific except type is acceptable even if the maintainer chose \
+a broader one, as long as it handles the documented failure mode). \
+Mark FALSE only if the fix is logically wrong, incomplete (leaves the bug reachable), \
+or addresses a different problem than the one in the ground truth. \
+The ground truth is EH-scoped — do NOT penalise the model for omitting unrelated \
+non-EH changes (tests, refactors, etc.).
 """
 
 ANTI_PATTERN_GRADE_PROMPT = """\
@@ -131,8 +149,29 @@ and explain in the evidence field.
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
-def _call_grader(client: anthropic.Anthropic, prompt: str) -> dict:
+def _call_grader_subscription(prompt: str) -> dict:
+    """Call grader via the `claude` CLI (Pro/Max subscription, no API key)."""
+    args = [
+        "claude", "--print",
+        "--output-format", "text",
+        "--model", GRADER_MODEL,
+    ]
+    proc = subprocess.run(args, input=prompt, capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or f"claude exited with code {proc.returncode}")
+    text = proc.stdout.strip()
+    if "```json" in text:
+        text = text.split("```json")[1].split("```")[0].strip()
+    elif "```" in text:
+        text = text.split("```")[1].split("```")[0].strip()
+    return json.loads(text)
+
+
+def _call_grader(client: anthropic.Anthropic | None, prompt: str) -> dict:
     """Call the grader model and return parsed JSON."""
+    if _BACKEND == "subscription":
+        return _call_grader_subscription(prompt)
+
     message = client.messages.create(
         model=GRADER_MODEL,
         max_tokens=MAX_TOKENS,
@@ -340,8 +379,18 @@ def build_markdown(summary: dict) -> str:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
-def main(run_dir: Path, api_key: str, limit: int | None = None):
-    client    = anthropic.Anthropic(api_key=api_key)
+def main(run_dir: Path, api_key: str | None, limit: int | None = None):
+    global _BACKEND
+    if _BACKEND == "api":
+        if not api_key:
+            import os
+            api_key = os.environ.get("ANTHROPIC_API_KEY")
+        if not api_key:
+            raise SystemExit("--api-key is required when --backend=api")
+        client = anthropic.Anthropic(api_key=api_key)
+    else:
+        client = None
+        print("Backend: Claude Pro subscription (claude CLI)")
     resp_dir  = run_dir / "responses"
     grade_dir = run_dir / "grades"
     grade_dir.mkdir(exist_ok=True)
@@ -423,8 +472,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run-dir", required=True, type=Path)
-    parser.add_argument("--api-key", required=True)
+    parser.add_argument("--backend", default="subscription",
+                        choices=["subscription", "api"],
+                        help="'subscription' uses the claude CLI (default); "
+                             "'api' uses the Anthropic SDK (requires --api-key)")
+    parser.add_argument("--api-key", default=None,
+                        help="Anthropic API key (only needed with --backend=api)")
     parser.add_argument("--limit", default=None, type=int,
                         help="Only grade the first N response files (for dry-runs)")
     args = parser.parse_args()
+    _BACKEND = args.backend
     main(args.run_dir, args.api_key, args.limit)

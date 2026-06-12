@@ -1,0 +1,12 @@
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y \
+      git curl nodejs npm \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN npm install -g @anthropic-ai/claude-code
+
+COPY scripts/docker/run_instance.sh /usr/local/bin/run_instance
+RUN chmod +x /usr/local/bin/run_instance
+
+WORKDIR /repo
